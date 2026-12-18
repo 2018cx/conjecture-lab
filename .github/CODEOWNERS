@@ -1,0 +1,7 @@
+# Protect governance charter, leadership rosters, and dispute awards from self-approval
+/CHARTER.md @liubendou
+/network/stewards.json @liubendou
+/network/track_leads.json @liubendou
+/network/accepted_disputes.json @liubendou
+/network/bonus_awards.json @liubendou
+/.github/workflows/ @liubendou

@@ -23,6 +23,11 @@ from .discovery.resonance import build_resonance_graph, write_resonance_outputs
 from .discovery.runner import run_discovery
 from .llm import LLMRouter, make_run_id
 from .models import AuditInput, LeadStatus
+from .network.ledger import rebuild_ledger
+from .network.pack import detect_github_user, pack_receipt, submit_receipt_pr
+from .network.registry import generate_registry, load_registry, pick_next_tasks
+from .network.schema import TASK_SPECS
+from .network.verify import load_all_receipts, verify_all_receipts, verify_receipt_file
 from .opportunity import build_opportunity_map, write_opportunity_outputs
 from .tools.info_theory import analyze_dna_signal
 from .tools.redteam import redteam_dna_sequence
@@ -36,11 +41,13 @@ catalog_app = typer.Typer(help="同步与检索官方 conjectures.claude.com 目
 audit_app = typer.Typer(help="方向 2：干实验六关独立审计 + 贝叶斯证伪")
 discover_app = typer.Typer(help="方向 1：四层迷你 AI 科学发现机 + 共振图谱")
 obs_app = typer.Typer(help="离线单文件交互式 HTML5 研究舱")
+net_app = typer.Typer(help="GitHub-native 分布式协作网络（认领微任务、打包回执、验票、账本与 PR）")
 
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(audit_app, name="audit")
 app.add_typer(discover_app, name="discover")
 app.add_typer(obs_app, name="observatory")
+app.add_typer(net_app, name="net")
 
 console = Console()
 
@@ -500,6 +507,216 @@ def discover_calibrate(
     )
     for d in res["details"]:
         console.print(f"  - {d['id']}: true={d['label']} pred={d['predicted']} score={d['score']} veto={d['veto_reasons']}", markup=False)
+
+
+# ---------- Network (GitHub-native decentralized micro-bounties) ----------
+@net_app.command("init")
+def net_init(
+    steward: str = typer.Option("liubendou", help="初始 Steward GitHub handle"),
+    reset_status: bool = typer.Option(False, help="是否重置已有任务状态为 OPEN"),
+) -> None:
+    """从本地 DuckDB 目录生成 network/registry.jsonl（270×6=1,620 微任务）与治理文件。"""
+    cfg = load_config()
+    net_dir = cfg.root / "network"
+    net_dir.mkdir(parents=True, exist_ok=True)
+    (net_dir / "receipts").mkdir(exist_ok=True)
+    for fname, default in (
+        ("stewards.json", [steward]),
+        ("track_leads.json", []),
+        ("accepted_disputes.json", []),
+        ("bonus_awards.json", []),
+    ):
+        fp = net_dir / fname
+        if not fp.exists():
+            fp.write_text(json.dumps(default, indent=2) + "\n", encoding="utf-8")
+    keep = net_dir / "receipts" / ".gitkeep"
+    if not keep.exists():
+        keep.write_text("", encoding="utf-8")
+
+    with LabDB(cfg.paths.db) as db:
+        tasks, reg_path = generate_registry(cfg, db, keep_existing_status=not reset_status)
+    ledger = rebuild_ledger(net_dir, cfg.root, write_files=True)
+    console.print(
+        f"[bold green]协作网络已初始化[/bold green]：{len(tasks)} 个微任务 -> {escape(str(reg_path))}"
+    )
+    console.print(
+        f"已同步 ledger.json / CONTRIBUTORS.md / CITATION.cff（Stewards={steward}, 贡献者={ledger['stats']['total_contributors']}）。",
+        markup=False,
+    )
+
+
+@net_app.command("next")
+def net_next(
+    hardware: str = typer.Option("cpu", "--hardware", "--gpu", help="你的硬件上限：cpu | gpu_8gb | gpu_24gb"),
+    task_type: Optional[str] = typer.Option(None, "--type", help="指定微任务类型，如 T5_via_decoy"),
+    section: Optional[str] = typer.Option(None, help="按分区过滤"),
+    mode: str = typer.Option("any", help="any | open（首发） | replicate（复现） | dispute（仲裁）"),
+    user: Optional[str] = typer.Option(None, help="排除自己已提交过的任务"),
+    limit: int = typer.Option(12, help="返回条数"),
+) -> None:
+    """按硬件能力与 bits/$ 优先级挑出最值得做的开放微任务。"""
+    cfg = load_config()
+    tasks = load_registry(cfg.root / "network" / "registry.jsonl")
+    if not tasks:
+        console.print("[red]未找到 network/registry.jsonl，请先运行 `conjecture-lab net init`。[/red]")
+        raise typer.Exit(1)
+    hw_norm = {"cpu": "cpu", "8gb": "gpu_8gb", "gpu_8gb": "gpu_8gb", "24gb": "gpu_24gb", "gpu_24gb": "gpu_24gb"}.get(
+        hardware.lower(), "cpu"
+    )
+    picks = pick_next_tasks(
+        tasks,
+        hardware=hw_norm,  # type: ignore[arg-type]
+        task_type=task_type,  # type: ignore[arg-type]
+        section=section,
+        mode=mode,
+        exclude_user=user,
+        limit=limit,
+    )
+    table = Table(title=f"Recommended Micro-Tasks (hw≤{hw_norm}, mode={mode}, {len(picks)} shown)")
+    for col in ("Task ID", "Status", "HW", "Min", "Pts", "Prio", "Title"):
+        table.add_column(col)
+    for t in picks:
+        table.add_row(t.task_id, t.status, t.hardware, str(t.est_minutes), str(t.points), str(t.priority), t.title[:48])
+    console.print(table)
+    if picks:
+        first = picks[0]
+        console.print(f"\n[cyan]起手提示 ({first.task_type})[/cyan]：{TASK_SPECS[first.task_type]['hint']}")
+        console.print(f"打包命令：`conjecture-lab net pack --task {first.task_id} --verdict SUPPORT --from-report <report_or_tsv> --artifact <file>`", markup=False)
+
+
+@net_app.command("pack")
+def net_pack(
+    task_id: str = typer.Option(..., "--task", help="微任务 ID，如 conj_31__T5_via_decoy"),
+    user: Optional[str] = typer.Option(None, "--user", help="GitHub 用户名（留空自动检测）"),
+    verdict: str = typer.Option("INCONCLUSIVE", "--verdict", help="SUPPORT | REFUTE | INCONCLUSIVE"),
+    kind: Optional[str] = typer.Option(None, "--kind", help="initial | replication | dispute（留空自动推断）"),
+    from_report: Optional[Path] = typer.Option(None, "--from-report", help="从 report.json 或 redteam_summary.tsv 自动提取指标"),
+    metrics: Optional[str] = typer.Option(None, "--metrics", help="额外 JSON 指标，如 '{\"iptm\":0.76,\"plddt\":85}'"),
+    artifact: Optional[list[Path]] = typer.Option(None, "--artifact", help="本地产物文件（自动算 sha256，可重复）"),
+    artifact_url: Optional[list[str]] = typer.Option(None, "--artifact-url", help="外部大文件 URL（与 --artifact 一一对应）"),
+    orcid: str = typer.Option("", help="你的 ORCID，如 0000-0000-0000-000X"),
+    display_name: str = typer.Option("", help="论文署名显示名"),
+    affiliation: str = typer.Option("", help="所属单位或 Independent"),
+    hardware_used: str = typer.Option("", help="运行硬件描述，如 RTX 4090 / 16-core CPU"),
+    notes: str = typer.Option("", help="补充说明（dispute 必填）"),
+) -> None:
+    """打包本地验证结果与 SHA-256 为标准 Receipt JSON（CC-BY-4.0）。"""
+    cfg = load_config()
+    handle = user or detect_github_user()
+    if not handle:
+        console.print("[red]无法自动检测 GitHub 用户名，请通过 `--user <handle>` 指定。[/red]")
+        raise typer.Exit(2)
+    extra_m = json.loads(metrics) if metrics else None
+    out_p, rec = pack_receipt(
+        network_dir=cfg.root / "network",
+        task_id=task_id,
+        contributor=handle,
+        verdict=verdict.upper(),  # type: ignore[arg-type]
+        kind=kind.lower() if kind else None,  # type: ignore[arg-type]
+        metrics=extra_m,
+        from_file=from_report.resolve() if from_report else None,
+        artifact_paths=[p.resolve() for p in (artifact or [])],
+        artifact_urls=artifact_url or [],
+        orcid=orcid,
+        display_name=display_name,
+        affiliation=affiliation,
+        hardware_used=hardware_used,
+        notes=notes,
+    )
+    console.print(f"[green]已生成回执[/green]：{escape(str(out_p))}")
+    reg = {t.task_id: t for t in load_registry(cfg.root / "network" / "registry.jsonl")}
+    priors = [r for _, r in load_all_receipts(cfg.root / "network" / "receipts") if r.task_id == task_id]
+    vr = verify_receipt_file(out_p, reg, priors)
+    if vr.ok:
+        console.print(f"[bold green]本地验票 PASS[/bold green] (relation={vr.relation})；可运行 `conjecture-lab net submit --task {task_id}`。", markup=False)
+    else:
+        console.print("[bold red]本地验票 FAIL：[/bold red]")
+        for e in vr.errors:
+            console.print(f"  - {e}", markup=False)
+    for w in vr.warnings:
+        console.print(f"  [yellow]WARN:[/yellow] {escape(w)}")
+
+
+@net_app.command("verify")
+def net_verify(
+    receipt_path: Optional[Path] = typer.Argument(None, help="单份回执 JSON 路径；留空则全量校验"),
+    all_files: bool = typer.Option(False, "--all", help="校验 network/receipts/ 下全部回执"),
+    json_out: Optional[Path] = typer.Option(None, "--json-out", help="可选：将验票结果写入 JSON（供 CI 留言）"),
+) -> None:
+    """运行确定性回执验票与复现冲突检测（CI 与本地通用）。"""
+    cfg = load_config()
+    net_dir = cfg.root / "network"
+    if receipt_path and not all_files:
+        reg = {t.task_id: t for t in load_registry(net_dir / "registry.jsonl")}
+        priors = load_all_receipts(net_dir / "receipts")
+        vr = verify_receipt_file(receipt_path.resolve(), reg, [r for _, r in priors])
+        summary = {"total": 1, "passed": int(vr.ok), "failed": int(not vr.ok), "ok": vr.ok, "results": [{"path": str(vr.path), "ok": vr.ok, "task_id": vr.task_id, "contributor": vr.contributor, "relation": vr.relation, "errors": vr.errors, "warnings": vr.warnings}]}
+    else:
+        summary = verify_all_receipts(net_dir)
+
+    if json_out:
+        json_out.parent.mkdir(parents=True, exist_ok=True)
+        json_out.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    console.print(
+        f"验票完成：total={summary['total']} | passed={summary['passed']} | failed={summary['failed']}",
+        markup=False,
+    )
+    for r in summary["results"]:
+        if not r["ok"] or r["warnings"]:
+            console.print(f"  - {r['path']} [{ 'PASS' if r['ok'] else 'FAIL' } / {r['relation']}]", markup=False)
+            for e in r["errors"]:
+                console.print(f"      ERROR: {e}", markup=False)
+            for w in r["warnings"]:
+                console.print(f"      WARN:  {w}", markup=False)
+    if not summary["ok"]:
+        raise typer.Exit(1)
+
+
+@net_app.command("ledger")
+def net_ledger(
+    dry_run: bool = typer.Option(False, "--dry-run", help="仅预览统计，不写盘"),
+) -> None:
+    """重算全网积分账本、更新 registry.jsonl、生成 CONTRIBUTORS.md 与 CITATION.cff。"""
+    cfg = load_config()
+    ledger = rebuild_ledger(cfg.root / "network", cfg.root, write_files=not dry_run)
+    st = ledger["stats"]
+    console.print(
+        f"[bold green]账本已{'预览' if dry_run else '更新'}[/bold green]："
+        f"VERIFIED={st['verified']} / SUBMITTED={st['submitted']} / DISPUTED={st['disputed']} / OPEN={st['open']} "
+        f"({st['completion_pct']}%) | 贡献者={st['total_contributors']}（Co-Author+={st['coauthors_count']}）"
+    )
+    table = Table(title="Top Contributors")
+    for col in ("#", "Handle", "Tier", "Points", "Init/Rep/Disp", "ORCID"):
+        table.add_column(col)
+    for i, c in enumerate(ledger["leaderboard"][:15], 1):
+        table.add_row(str(i), f"@{c['handle']}", c["tier"], f"{c['points']:g}", f"{c['initial_count']}/{c['replication_count']}/{c['dispute_won_count']}", c["orcid"] or "-")
+    console.print(table)
+
+
+@net_app.command("submit")
+def net_submit(
+    task_id: str = typer.Option(..., "--task", help="微任务 ID"),
+    user: Optional[str] = typer.Option(None, "--user", help="GitHub 用户名（留空自动检测）"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="仅打印 git/gh 命令，不实际推送"),
+) -> None:
+    """校验通过后自动切分支、提交并通过 `gh` 发起回执 PR。"""
+    cfg = load_config()
+    handle = user or detect_github_user()
+    if not handle:
+        console.print("[red]请通过 `--user <handle>` 指定 GitHub 用户名。[/red]")
+        raise typer.Exit(2)
+    try:
+        res = submit_receipt_pr(cfg.root, task_id, handle, dry_run=dry_run)
+    except Exception as exc:
+        console.print(f"[red]提交中止：[/red]{escape(str(exc))}")
+        raise typer.Exit(1)
+    if res.get("submitted"):
+        console.print(f"[bold green]PR 已创建[/bold green]：{escape(res['pr_url'])}")
+    else:
+        console.print("[yellow]Dry-run / 未检测到 gh CLI，请手动执行：[/yellow]")
+        for cmd in res.get("commands") or []:
+            console.print(f"  {cmd}", markup=False)
 
 
 if __name__ == "__main__":

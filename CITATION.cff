@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or the community-audited conjecture benchmark, please cite it as below."
+type: software
+title: "Conjecture Lab: A Decentralized Dry-Lab Auditing and Discovery Workbench for AI-Generated Biological Conjectures"
+version: "0.3.0"
+license: Apache-2.0
+repository-code: "https://github.com/liubendou/conjecture-lab"
+authors:
+  - alias: "liubendou"
+  - name: "The Conjecture-Lab Consortium"
+keywords:
+  - ai4science
+  - bioinformatics
+  - claude-conjectures
+  - via-align
+  - bayesian-inference
+  - structural-biology

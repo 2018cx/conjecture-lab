@@ -1,0 +1,60 @@
+name: Rebuild Ledger & Deploy Observatory
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "network/**"
+      - "src/conjecture_lab/viz/**"
+      - "src/conjecture_lab/network/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-and-ledger
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install conjecture-lab
+        run: uv pip install --system -e .
+      - name: Rebuild ledger, CONTRIBUTORS.md, and CITATION.cff
+        run: conjecture-lab net ledger
+      - name: Commit updated ledger if changed
+        run: |
+          if ! git diff --quiet network/registry.jsonl network/ledger.json CONTRIBUTORS.md CITATION.cff; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add network/registry.jsonl network/ledger.json CONTRIBUTORS.md CITATION.cff
+            git commit -m "chore(network): rebuild attribution ledger [skip ci]"
+            git push
+          fi
+      - name: Sync public catalog index & build Observatory site
+        run: |
+          conjecture-lab catalog sync || true
+          conjecture-lab observatory build --out-dir _site
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

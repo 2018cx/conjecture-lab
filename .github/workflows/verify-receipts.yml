@@ -1,0 +1,57 @@
+name: Verify Network Receipts
+
+on:
+  pull_request:
+    paths:
+      - "network/receipts/**"
+      - "network/registry.jsonl"
+      - "src/conjecture_lab/network/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install conjecture-lab
+        run: uv pip install --system -e .
+      - name: Verify all receipts
+        id: run_verify
+        continue-on-error: true
+        run: conjecture-lab net verify --all --json-out /tmp/verify.json
+      - name: Post summary comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('/tmp/verify.json')) return;
+            const res = JSON.parse(fs.readFileSync('/tmp/verify.json', 'utf8'));
+            const badge = res.ok ? '✅ **PASS**' : '❌ **FAIL**';
+            const lines = [
+              `### Conjecture Lab Receipt Verifier: ${badge}`,
+              `- Total receipts checked: **${res.total}** (passed: ${res.passed}, failed: ${res.failed})`,
+              ''
+            ];
+            for (const r of res.results) {
+              if (!r.ok || (r.warnings && r.warnings.length)) {
+                lines.push(`- \`${r.task_id || r.path}\` (@${r.contributor || '?'}) — \`${r.ok ? 'PASS' : 'FAIL'}\` / \`${r.relation}\``);
+                for (const e of r.errors || []) lines.push(`  - ❌ ${e}`);
+                for (const w of r.warnings || []) lines.push(`  - ⚠️ ${w}`);
+              }
+            }
+            if (res.ok) lines.push('', '_Once merged, `CONTRIBUTORS.md`, `CITATION.cff`, and the Observatory leaderboard update automatically._');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: lines.join('\n')
+            });
+      - name: Enforce pass
+        if: steps.run_verify.outcome == 'failure'
+        run: exit 1

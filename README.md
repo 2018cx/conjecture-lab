@@ -6,7 +6,15 @@
 
 [English Documentation](README_EN.md)
 
-面向个人开发者与独立研究者的 **AI4Science 一体化工作台**，围绕 Anthropic 公开的 *Claude Conjectures*（270 项生物学猜想）与 `VIA-align` 构建，融合 **方向 2（干实验审计）** 与 **方向 1（迷你 AI 科学发现机）** —— **零 API Key 可离线全流程运行，8 GB 显存笔记本友好**。
+面向个人开发者与独立研究者的 **AI4Science 一体化工作台与 GitHub-native 协作网络**，围绕 Anthropic 公开的 *Claude Conjectures*（270 项生物学猜想）与 `VIA-align` 构建，融合 **方向 2（干实验审计）**、**方向 1（迷你 AI 科学发现机）** 与 **1,620 个可验证微任务众包网络** —— **零 API Key 可离线全流程运行，8 GB 显存笔记本友好**。
+
+> **🤝 3 分钟加入协作网络，每次贡献都永久署名！**  
+> 我们把 270 条猜想拆成了 **1,620 个 10–20 分钟的确定性微任务**（CPU / 8 GB / 24 GB GPU 均可参与）。每合并 1 个带 `SHA-256` 的回执 PR，GitHub Actions 自动验票、按 **首发 `1.0×` / 独立复现 `0.8×` / 有效打假 `2.0×`** 计分，并自动写入 [CONTRIBUTORS.md](CONTRIBUTORS.md)、[CITATION.cff](CITATION.cff) 与在线研究舱排行榜。详见 [联盟宪章 CHARTER.md](CHARTER.md)（含 **4 级论文署名阶梯**、CRediT 角色、`CC-BY-4.0` 数据协议及 Grant/IP 边界）。
+> ```bash
+> conjecture-lab net next --gpu cpu                                # 按硬件挑一个高价值微任务
+> conjecture-lab net pack --task conj_4__T3_dnds_phylo --verdict SUPPORT --metrics '{"independent_projects":5}' --orcid 0000-0000-0000-000X
+> conjecture-lab net submit --task conj_4__T3_dnds_phylo           # 一键开 PR，CI 自动验票
+> ```
 
 ---
 

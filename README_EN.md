@@ -6,7 +6,15 @@
 
 [中文文档](README.md)
 
-A unified **personal AI4Science workbench** built for independent researchers and developers exploring Anthropic's open *Claude Conjectures* catalog (270 candidate biological discoveries) and `VIA-align`. It combines a **6-gate Bayesian dry-lab auditor** with a **4-layer mini agentic discovery engine** — **works offline with zero API keys and is friendly to 8 GB VRAM laptops**.
+A unified **personal AI4Science workbench & GitHub-native distributed verification network** for Anthropic's open *Claude Conjectures* catalog (270 candidate biological discoveries) and `VIA-align`. Combines a **6-gate Bayesian dry-lab auditor**, a **4-layer mini agentic discovery engine**, and **1,620 verifiable micro-bounties** — **works offline with zero API keys and is friendly to 8 GB VRAM laptops**.
+
+> **🤝 Join the Consortium in 3 Minutes — Every Merged PR Earns Permanent Credit!**  
+> All 270 conjectures are split into **1,620 deterministic 10–20 min micro-tasks** (`cpu` / `gpu_8gb` / `gpu_24gb`). Every merged PR carrying a `SHA-256` receipt is verified automatically by GitHub Actions, scored (**`1.0×` initial · `0.8×` independent replication · `2.0×` accepted falsification**), and written straight into [CONTRIBUTORS.md](CONTRIBUTORS.md), [CITATION.cff](CITATION.cff), and the live Observatory leaderboard. Read [CHARTER.md](CHARTER.md) for the **4-tier co-authorship ladder**, CRediT roles, `CC-BY-4.0` data license, and grant/IP boundaries.
+> ```bash
+> conjecture-lab net next --gpu cpu
+> conjecture-lab net pack --task conj_4__T3_dnds_phylo --verdict SUPPORT --metrics '{"independent_projects":5}' --orcid 0000-0000-0000-000X
+> conjecture-lab net submit --task conj_4__T3_dnds_phylo
+> ```
 
 ---
 

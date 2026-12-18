@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-18T13:46:50+00:00",
+  "repo": "liubendou/conjecture-lab",
+  "stats": {
+    "total_tasks": 1620,
+    "open": 1620,
+    "submitted": 0,
+    "verified": 0,
+    "disputed": 0,
+    "total_receipts": 0,
+    "total_contributors": 1,
+    "coauthors_count": 1,
+    "completion_pct": 0.0,
+    "by_type": {
+      "T1_lit_audit": {
+        "total": 270,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0
+      },
+      "T2_sra_contam": {
+        "total": 270,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0
+      },
+      "T3_dnds_phylo": {
+        "total": 270,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0
+      },
+      "T4_boltz2_fold": {
+        "total": 270,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0
+      },
+      "T5_via_decoy": {
+        "total": 270,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0
+      },
+      "T6_ala_md": {
+        "total": 270,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0
+      }
+    }
+  },
+  "leaderboard": [
+    {
+      "handle": "liubendou",
+      "display_name": "liubendou",
+      "orcid": "",
+      "affiliation": "",
+      "points": 0.0,
+      "tier": "Tier 4 · Steward",
+      "tier_rank": 4,
+      "tasks_total": 0,
+      "initial_count": 0,
+      "replication_count": 0,
+      "dispute_won_count": 0,
+      "full_conjectures_completed": 0,
+      "credit_roles": [
+        "Conceptualization",
+        "Project administration",
+        "Software"
+      ],
+      "sections": [],
+      "conjecture_count": 0
+    }
+  ],
+  "open_disputes": [],
+  "recent_events": []
+}

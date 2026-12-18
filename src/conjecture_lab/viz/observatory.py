@@ -17,6 +17,7 @@ from typing import Any
 from ..config import AppConfig
 from ..db import LabDB
 from ..discovery.resonance import build_resonance_graph
+from ..network.registry import load_registry, pick_next_tasks
 from ..opportunity import build_opportunity_map
 
 
@@ -60,9 +61,25 @@ def collect_observatory_payload(
                     "redteam": a.get("redteam") or {},
                 }
             )
+    # Load GitHub-native network ledger & top open micro-tasks if initialized
+    net_dir = cfg.root / "network"
+    ledger_path = net_dir / "ledger.json"
+    net_ledger: dict[str, Any] = {}
+    if ledger_path.exists():
+        try:
+            net_ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        except Exception:
+            net_ledger = {}
+    reg_tasks = load_registry(net_dir / "registry.jsonl")
+    top_tasks = [
+        t.model_dump()
+        for t in pick_next_tasks(reg_tasks, hardware="gpu_24gb", limit=60)
+    ]
+
     return {
         "graph": graph,
         "opportunity": opportunity,
+        "network": {"ledger": net_ledger, "top_tasks": top_tasks},
         "audits": audits,
         "leads": leads,
         "runs": runs,
@@ -202,6 +219,7 @@ _TEMPLATE = r"""<!doctype html>
     <button data-tab="scope">④ 外星语法示波器</button>
     <button data-tab="tribunal">⑤ 发现漏斗与陪审团</button>
     <button data-tab="opp">⑥ 机会地图 (无人区)</button>
+    <button data-tab="net">⑦ 协作网络 (排行榜)</button>
   </nav>
 </header>
 
@@ -304,6 +322,46 @@ _TEMPLATE = r"""<!doctype html>
         <input id="oppSearch" type="text" placeholder="搜索标题 / 分区 / 机构..." />
       </div>
       <div id="oppTable"></div>
+    </div>
+  </section>
+
+  <!-- TAB 7: NETWORK -->
+  <section class="tab" id="tab-net">
+    <div class="two-col" style="margin-bottom:14px">
+      <div class="card">
+        <h2>全网进度（GitHub-Native 微任务）</h2>
+        <p class="desc">每合并 1 个带 SHA-256 的回执 PR，CI 自动验票、更新积分账本与 <code>CONTRIBUTORS.md</code> / <code>CITATION.cff</code>。首发 <b>1.0×</b> · 独立复现 <b>0.8×</b> · 有效打假 <b>2.0×</b>。</p>
+        <div id="netStats"></div>
+      </div>
+      <div class="card">
+        <h2>贡献者排行榜（4 级署名阶梯）</h2>
+        <div id="netBoard"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="controls">
+        <h2 style="margin:0;margin-right:auto">高优先级待认领微任务（按 bits/$ 排序）</h2>
+        <label>硬件：
+          <select id="netHw">
+            <option value="">全部</option>
+            <option value="cpu">cpu</option>
+            <option value="gpu_8gb">gpu_8gb</option>
+            <option value="gpu_24gb">gpu_24gb</option>
+          </select>
+        </label>
+        <label>类型：
+          <select id="netType">
+            <option value="">全部</option>
+            <option value="T1_lit_audit">T1_lit_audit</option>
+            <option value="T2_sra_contam">T2_sra_contam</option>
+            <option value="T3_dnds_phylo">T3_dnds_phylo</option>
+            <option value="T4_boltz2_fold">T4_boltz2_fold</option>
+            <option value="T5_via_decoy">T5_via_decoy</option>
+            <option value="T6_ala_md">T6_ala_md</option>
+          </select>
+        </label>
+      </div>
+      <div id="netTasks"></div>
     </div>
   </section>
 </main>
@@ -766,6 +824,50 @@ function renderOpp() {
 document.getElementById("oppFilter").onchange = renderOpp;
 document.getElementById("oppSearch").oninput = renderOpp;
 renderOpp();
+
+// ================= TAB 7: NETWORK =================
+const net = DATA.network || {ledger:{}, top_tasks:[]};
+const nl = net.ledger || {};
+const nst = nl.stats || {};
+document.getElementById("netStats").innerHTML = nst.total_tasks ? `
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr));margin:6px 0 10px">
+    <div class="kpi"><div class="k">总任务</div><div class="v">${nst.total_tasks}</div></div>
+    <div class="kpi"><div class="k">已双重验证</div><div class="v" style="color:var(--ok)">${nst.verified||0}</div></div>
+    <div class="kpi"><div class="k">待复现</div><div class="v" style="color:var(--accent)">${nst.submitted||0}</div></div>
+    <div class="kpi"><div class="k">争议仲裁</div><div class="v" style="color:var(--bad)">${nst.disputed||0}</div></div>
+  </div>
+  <div class="bar-track" style="height:10px"><div class="bar-fill" style="width:${Math.max(1, nst.completion_pct||0)}%"></div></div>
+  <p class="desc" style="margin-top:6px">总体独立验证率：<b class="mono">${nst.completion_pct||0}%</b> · 贡献者 <b>${nst.total_contributors||0}</b> 人（Tier 2+ Co-Author <b>${nst.coauthors_count||0}</b> 人）</p>
+` : '<p class="desc">尚未初始化网络。运行 <code>conjecture-lab net init</code> 生成 1,620 个微任务。</p>';
+
+const lb = nl.leaderboard || [];
+document.getElementById("netBoard").innerHTML = lb.length ? `
+  <table><thead><tr><th>#</th><th>Handle</th><th>阶梯</th><th>积分</th><th>首发/复现/打假</th></tr></thead>
+  <tbody>${lb.slice(0,15).map((c,i) => `<tr><td class="mono">${i+1}</td>
+    <td><a href="https://github.com/${esc(c.handle)}" target="_blank">@${esc(c.handle)}</a>${c.orcid?` <span class="pill" style="font-size:10px">ORCID</span>`:""}</td>
+    <td><span class="pill ${c.tier_rank>=2?'ok':'acc'}">${esc(c.tier)}</span></td>
+    <td class="mono"><b>${c.points}</b></td>
+    <td class="mono">${c.initial_count}/${c.replication_count}/${c.dispute_won_count}</td></tr>`).join("")}</tbody></table>
+` : '<p class="desc">虚位以待——成为首位提交回执 PR 的贡献者！</p>';
+
+function renderNetTasks() {
+  const hw = document.getElementById("netHw").value;
+  const tp = document.getElementById("netType").value;
+  const rows = (net.top_tasks || []).filter(t => (!hw || t.hardware === hw) && (!tp || t.task_type === tp));
+  document.getElementById("netTasks").innerHTML = rows.length ? `
+    <table><thead><tr><th>Task ID</th><th>状态</th><th>硬件</th><th>分值</th><th>标题</th><th>认领命令</th></tr></thead>
+    <tbody>${rows.map(t => {
+      const cmd = `conjecture-lab net pack --task ${t.task_id} --verdict SUPPORT`;
+      return `<tr><td class="mono" style="font-size:11px">${esc(t.task_id)}</td>
+        <td><span class="pill ${t.status==='DISPUTED'?'bad':(t.status==='SUBMITTED'?'warn':'ok')}">${esc(t.status)}</span></td>
+        <td class="mono">${esc(t.hardware)}</td><td class="mono"><b>${t.points}</b></td>
+        <td>${esc(t.title.slice(0,52))}</td>
+        <td><button class="sim-btn" onclick="navigator.clipboard?.writeText('${esc(cmd)}')">复制命令</button></td></tr>`;
+    }).join("")}</tbody></table>` : '<div class="empty">无匹配微任务。</div>';
+}
+document.getElementById("netHw").onchange = renderNetTasks;
+document.getElementById("netType").onchange = renderNetTasks;
+renderNetTasks();
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
