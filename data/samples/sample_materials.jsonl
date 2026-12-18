@@ -1,0 +1,7 @@
+{"id": "mat_001", "bandgap_ev": 1.42, "thermal_cond": 18.5, "density": 5.31, "formula": "GaAs"}
+{"id": "mat_002", "bandgap_ev": 1.61, "thermal_cond": 24.5, "density": 4.26, "formula": "AlSb"}
+{"id": "mat_003", "bandgap_ev": 1.35, "thermal_cond": 22.1, "density": 4.81, "formula": "InP"}
+{"id": "mat_004", "bandgap_ev": 1.50, "thermal_cond": 16.4, "density": 5.85, "formula": "CdTe"}
+{"id": "mat_005", "bandgap_ev": 1.28, "thermal_cond": 19.2, "density": 5.10, "formula": "ZnGeP2"}
+{"id": "mat_006", "bandgap_ev": 1.46, "thermal_cond": 20.8, "density": 4.95, "formula": "CuInSe2"}
+{"id": "mat_007_outlier", "bandgap_ev": 0.18, "thermal_cond": 0.21, "density": 14.92, "formula": "Bi2Te3-doped-X", "note": "Unusually ultra-low thermal conductivity with high density candidate"}

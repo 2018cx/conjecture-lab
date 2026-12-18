@@ -1,0 +1,63 @@
+[
+  {
+    "id": "pos_animal_intein",
+    "label": "positive",
+    "title": "Self-splicing intein conserved in Polinton elements across 10 animal phyla",
+    "hypothesis": "Polinton DNA polymerases in diverse animals carry an active Hint-domain intein with conserved catalytic motifs.",
+    "evidence": {
+      "independent_projects": 12,
+      "dnds": 0.24,
+      "contamination": {"vector_hits": [], "ambiguous_frac": 0.0, "half_tetranuc_cosine": 0.92},
+      "literature": {"strict_hits": 0, "offline": false},
+      "negative_control_passed": true
+    }
+  },
+  {
+    "id": "pos_23rd_aa",
+    "label": "positive",
+    "title": "Solirubrobacterales GAA reassignment candidate",
+    "hypothesis": "Soil Solirubrobacterales lineages reassign GAA via a dedicated biosynthetic locus.",
+    "evidence": {
+      "independent_projects": 5,
+      "dnds": 0.31,
+      "contamination": {"vector_hits": [], "ambiguous_frac": 0.002, "half_tetranuc_cosine": 0.89},
+      "literature": {"strict_hits": 0, "offline": false},
+      "negative_control_passed": true
+    }
+  },
+  {
+    "id": "neg_single_sample",
+    "label": "negative",
+    "title": "Novel giant-virus enzyme found in one metagenome contig",
+    "hypothesis": "A unique hybrid enzyme occurs in one deep-sea sample.",
+    "evidence": {
+      "independent_projects": 1,
+      "dnds": 0.88,
+      "contamination": {"vector_hits": [], "ambiguous_frac": 0.01},
+      "literature": {"strict_hits": 0, "offline": false}
+    }
+  },
+  {
+    "id": "neg_vector_contam",
+    "label": "negative",
+    "title": "Unusual conserved motif flanked by Illumina Nextera adapter",
+    "hypothesis": "Unannotated short motif acts as a novel promoter.",
+    "evidence": {
+      "independent_projects": 4,
+      "contamination": {"vector_hits": ["Illumina_Nextera"], "ambiguous_frac": 0.02},
+      "literature": {"strict_hits": 0, "offline": false}
+    }
+  },
+  {
+    "id": "neg_pseudogene",
+    "label": "negative",
+    "title": "Short divergent ORF with neutral evolution",
+    "hypothesis": "Conserved microprotein in gut bacteria.",
+    "evidence": {
+      "independent_projects": 3,
+      "dnds": 1.12,
+      "contamination": {"vector_hits": [], "ambiguous_frac": 0.0},
+      "literature": {"strict_hits": 0, "offline": false}
+    }
+  }
+]

@@ -1,0 +1,12 @@
+.venv/
+.local/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+data/runs/
+data/cache/
+data/catalog/
+vendor/
+*.duckdb
+*.duckdb.wal

@@ -1,0 +1,22 @@
+{
+  "target_id": "demo_phage_nuclease",
+  "title": "Demo RNA-guided phage nuclease candidate (synthetic audit fixture)",
+  "claim": "A compact phage-encoded nuclease flanked by short direct repeats may bind a structured RNA guide and cleave target DNA.",
+  "section": "gene-editors",
+  "keywords": ["FRIDGE", "RNA-guided nuclease", "phage repeat array"],
+  "protein_sequence": "MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQAPILSRVGDGTQDNLSGAEKAVQVKVKALPDAQFEVVHSLAKWKRQTLGQHDFSAGEGLYTHMKALRPDEDRLSPLHSVYVDQWDWERVMGDGERQFSTLKSTVEAIWAGIKATEAAVSEEFGLAPFLPDQIHFVHSQELLSRYPDLDAKGRERAIAKDLGAVFLVGIGGKLSDGHRHDVRAPDYDDWSTPSELGHAGLNGDILVWNPVLEDAFELSSMGIRVDADTLKHQLALTGDEDRLELEWHQALLRGEMPQTIGGGIGQSRLTMLLLQLPHIGQVQAGVWPAAVRESVPSLL",
+  "rna_sequence": "GGGAAUCGCUAGCUAGCUAGAUUCGGAUCCGAAUCUAGCUAGCUAGCGAUUCCCAAACCC",
+  "homolog_projects": ["PRJNA100001", "PRJEB200002", "PRJDB300003"],
+  "codon_pair": [
+    "ATGAAAACTGCTTATATTGCTAAACAACGTCAAATTTCTTTTGTTAAATCTCATTTTTCT",
+    "ATGAAGACGGCGTACATCGCGAAGCAGCGGCAGATCAGCTTCGTGAAGAGCCACTTCAGC"
+  ],
+  "ligand_smiles": ["C(C(C(=O)O)N)S"],
+  "external_structure_metrics": {
+    "iptm": 0.74,
+    "plddt": 86.2,
+    "wt_affinity_kcal": -8.4,
+    "mut_affinity_kcal": -5.9
+  },
+  "source_url": "https://conjectures.claude.com/genome-gazing/31"
+}

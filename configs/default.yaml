@@ -1,0 +1,38 @@
+# Conjecture Lab 全局默认配置
+paths:
+  db: data/runs/conjecture_lab.duckdb
+  catalog_dir: data/catalog
+  runs_dir: data/runs
+  cache_dir: data/cache
+  via_align_bin: .local/bin/via-align
+
+catalog:
+  base_url: https://conjectures.claude.com
+  index_path: /data/index.json
+
+audit:
+  # 方向 2 六关默认阈值
+  literature_max_hits: 15
+  gc_window_bp: 500
+  gc_step_bp: 250
+  gc_zscore_warn: 2.5
+  gc_zscore_fail: 3.5
+  min_independent_projects: 2
+  max_dnds_purifying: 0.85
+  iptm_pass: 0.60
+  plddt_pass: 80.0
+  via_align_score_plus_z_strong: 20.0
+  via_align_score_plus_z_maybe: 12.0
+  via_align_z_strong: 8.0
+  # 针对 8 GB VRAM 本机 GPU 的保守策略：长序列默认导出 Boltz-2 / AlphaFold Server 云端包
+  local_esmfold_max_len: 400
+  local_gpu_vram_gb: 8
+
+discovery:
+  # 方向 1 四层漏斗默认配额（防止一次性烧 Token）
+  prescreen_top_k: 100
+  explorer_max_windows: 50
+  investigator_max_leads: 20
+  critic_max_leads: 10
+  critic_pass_score: 70
+  skeptic_veto_enabled: true

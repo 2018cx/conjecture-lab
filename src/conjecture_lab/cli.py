@@ -1,0 +1,506 @@
+"""Unified CLI for Conjecture Lab (catalog, audit, discovery, resonance, signal, redteam, pitch, observatory)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Optional
+
+import typer
+from rich.console import Console
+from rich.markup import escape
+from rich.table import Table
+
+from .audit.pipeline import run_audit
+from .audit.pitch import write_grant_pitch
+from .audit.reporter import write_audit_markdown
+from .catalog import conjecture_to_audit_input, fetch_conjecture_detail, sync_all_details, sync_catalog
+from .config import load_config, load_profile
+from .db import LabDB
+from .discovery.calibrate import run_calibration
+from .discovery.resonance import build_resonance_graph, write_resonance_outputs
+from .discovery.runner import run_discovery
+from .llm import LLMRouter, make_run_id
+from .models import AuditInput, LeadStatus
+from .opportunity import build_opportunity_map, write_opportunity_outputs
+from .tools.info_theory import analyze_dna_signal
+from .tools.redteam import redteam_dna_sequence
+from .tools.sequence import read_fasta
+from .tools.struct_redteam import run_via_align_reverse_decoy
+from .tools.structure import via_align_status
+from .viz.observatory import generate_observatory
+
+app = typer.Typer(help="Conjecture Lab：方向 2 干实验六关审计 + 方向 1 迷你 AI 科学发现机 + 研究舱")
+catalog_app = typer.Typer(help="同步与检索官方 conjectures.claude.com 目录")
+audit_app = typer.Typer(help="方向 2：干实验六关独立审计 + 贝叶斯证伪")
+discover_app = typer.Typer(help="方向 1：四层迷你 AI 科学发现机 + 共振图谱")
+obs_app = typer.Typer(help="离线单文件交互式 HTML5 研究舱")
+
+app.add_typer(catalog_app, name="catalog")
+app.add_typer(audit_app, name="audit")
+app.add_typer(discover_app, name="discover")
+app.add_typer(obs_app, name="observatory")
+
+console = Console()
+
+
+@app.command()
+def doctor() -> None:
+    """检查本地工具链（VIA-align、mkdssp、MMseqs2、RNAfold）、LLM 路由与数据库状态。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    router = LLMRouter(cfg)
+    va = via_align_status(cfg.paths.via_align_bin)
+    with LabDB(cfg.paths.db) as db:
+        conj_cnt = db.count_conjectures()
+        audits_cnt = len(db.list_audits(limit=1000))
+        runs = db.lead_summary_by_run()
+
+    table = Table(title="Conjecture Lab Doctor")
+    table.add_column("组件")
+    table.add_column("状态")
+    table.add_column("详情")
+    table.add_row("项目根目录", "OK", str(cfg.root))
+    table.add_row("DuckDB", "OK", f"{cfg.paths.db} (猜想={conj_cnt}, 审计={audits_cnt}, 发现轮次={len(runs)})")
+    table.add_row("via-align", "OK" if va["via_align"] else "MISSING", va["via_align"] or "运行 scripts/setup_tools.sh")
+    table.add_row("mkdssp (>=4.3)", "OK" if va["mkdssp"] else "MISSING", va["mkdssp"] or "conda-forge dssp 或 apt install dssp")
+    table.add_row("mmseqs2 (可选)", "OK" if shutil.which("mmseqs") else "OPTIONAL", shutil.which("mmseqs") or "未安装")
+    table.add_row("foldseek (可选)", "OK" if shutil.which("foldseek") else "OPTIONAL", shutil.which("foldseek") or "未安装")
+    table.add_row("RNAfold (可选)", "OK" if shutil.which("RNAfold") else "OPTIONAL", shutil.which("RNAfold") or "自动回退内置发夹扫描")
+    for tier in ("explorer", "investigator", "critic"):
+        tcfg = cfg.tier(tier)  # type: ignore[arg-type]
+        eff = router.effective_mode(tier)  # type: ignore[arg-type]
+        table.add_row(f"LLM ({tier})", eff.upper(), f"{tcfg.provider} / {tcfg.model}")
+    console.print(table)
+
+
+@app.command()
+def signal(
+    input_fasta: Path = typer.Option(..., "--input", help="输入 DNA/RNA FASTA 文件"),
+    window: int = typer.Option(1000, help="压缩滑窗长度"),
+    step: int = typer.Option(500, help="压缩滑窗步长"),
+    save: bool = typer.Option(True, help="是否保存 JSON 到 data/runs/signals/ 供研究舱示波器加载"),
+) -> None:
+    """运行信息论 + Voss FFT 周期谱 + PR2 破缺 + 红队反事实盲测。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    entries = read_fasta(input_fasta.resolve())
+    if not entries:
+        console.print("[red]FASTA 文件为空。[/red]")
+        raise typer.Exit(1)
+    for ent in entries[:5]:
+        sp = analyze_dna_signal(ent.sequence, window=window, step=step)
+        rt = redteam_dna_sequence(ent.sequence, n_markov=12)
+        fft = sp["fft"]
+        console.print(f"[bold]{escape(ent.id)}[/bold] ({len(ent.sequence)} bp)")
+        console.print(
+            f"  FFT: 主导周期={fft.get('dominant_period')}bp (SNR={fft.get('dominant_snr')}), "
+            f"3bp={fft.get('snr_3bp')}, 最强非三联体={fft.get('best_non3_period')}bp "
+            f"(SNR={fft.get('best_non3_snr')}, ratio={fft.get('non3_to_3_ratio')})",
+            markup=False,
+        )
+        console.print(
+            f"  压缩/PR2: LZMA={sp['lzma_ratio']}, PR2={sp['pr2']['pr2_bias']}, CGR_occ={sp['cgr']['cgr_occupancy']}",
+            markup=False,
+        )
+        console.print(f"  红队盲测: {'PASS' if rt.get('passed') else 'FAIL'} — {rt.get('summary')}", markup=False)
+        for fl in sp["flags"]:
+            console.print(f"  [yellow]FLAG:[/yellow] {escape(fl)}")
+        if save:
+            out_dir = cfg.paths.runs_dir / "signals"
+            out_dir.mkdir(parents=True, exist_ok=True)
+            safe = "".join(c if c.isalnum() or c in "_-." else "_" for c in ent.id)[:40]
+            out_p = out_dir / f"{safe}.json"
+            out_p.write_text(json.dumps({"name": ent.id, "signal": sp, "redteam": rt}, ensure_ascii=False), encoding="utf-8")
+            console.print(f"  已保存示波器数据：{out_p}", markup=False)
+
+
+@app.command()
+def pitch(
+    conjecture_id: Optional[str] = typer.Option(None, "--id", help="官方猜想 ID（如 22）"),
+    run_id: Optional[str] = typer.Option(None, "--run-id", help="指定已有审计 run_id"),
+    sender: str = typer.Option("[Your Name]", help="邮件署名"),
+) -> None:
+    """基于审计报告与贝叶斯 bits/$ 计划，生成 PI 中英文合作冷邮件与 12 万美元 Grant 申请书骨架。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        rep = db.get_audit_report(run_id=run_id, target_id=f"conj_{conjecture_id}" if conjecture_id else None)
+    if not rep:
+        console.print("[red]未找到对应审计记录，请先运行 `conjecture-lab audit run`。[/red]")
+        raise typer.Exit(1)
+    out = write_grant_pitch(rep, sender_name=sender)
+    console.print(f"[green]已生成联合合作信与 Grant 骨架[/green]：{escape(str(out))}")
+
+
+@app.command("struct-redteam")
+def struct_redteam(
+    query: Path = typer.Option(..., "--query", help="查询蛋白结构（PDB / mmCIF / .gz）"),
+    target: Path = typer.Option(..., "--target", help="目标蛋白文件、目录或 VIA-align 数据库"),
+    out_dir: Optional[Path] = typer.Option(None, help="输出目录（默认 data/runs/struct_redteam/<run_id>）"),
+    chain: Optional[str] = typer.Option(None, help="可选：指定链 ID"),
+    mirror: bool = typer.Option(True, "--mirror/--no-mirror", help="是否同时运行手性镜像骨架对照"),
+    min_z_margin: float = typer.Option(2.5, help="判定非伪影所需的最小 ΔZ = z_fwd - z_rev"),
+    top_k: int = typer.Option(15, help="最多评估前 K 条非自身命中"),
+    threads: int = typer.Option(4, help="VIA-align 线程数"),
+) -> None:
+    """VIA-align 反向骨架（retro-backbone）与手性镜像红队对照，拦截纯螺旋/重复假阳性。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    work = out_dir or (cfg.paths.runs_dir / "struct_redteam" / make_run_id("srd"))
+    res = run_via_align_reverse_decoy(
+        query_path=query.resolve(),
+        target_path=target.resolve(),
+        work_dir=work,
+        via_align_bin=cfg.paths.via_align_bin,
+        chain_id=chain,
+        include_mirror=mirror,
+        min_z_margin=min_z_margin,
+        top_k=top_k,
+        threads=threads,
+    )
+    console.print(f"[bold green]结构红队完成[/bold green]：{escape(res['summary'])}")
+    if res.get("summary_tsv"):
+        console.print(f"增强 TSV：{escape(res['summary_tsv'])}")
+    table = Table(title=f"Reverse-Backbone Red-Team ({res['n_evaluated']} hits)")
+    for col in ("target", "z_fwd", "z_rev", "z_mir", "delta_z", "id%", "verdict"):
+        table.add_column(col)
+    for h in res["hits"]:
+        table.add_row(
+            str(h["target"]),
+            str(h["z_fwd"]),
+            str(h["z_rev_pair"]),
+            str(h.get("z_mir_pair", "-")),
+            f"{h['delta_z_pair']:+.2f}",
+            str(h.get("identity", "-")),
+            str(h["verdict"]),
+        )
+    console.print(table)
+
+
+@app.command()
+def resonance(
+    top_edges: int = typer.Option(180, help="保留的最强共振边数"),
+    min_score: float = typer.Option(0.22, help="最小惊喜分阈值"),
+    cross_only: bool = typer.Option(False, help="仅保留跨分区边"),
+    blind_only: bool = typer.Option(False, help="仅保留官方未在 related 中列出的盲区边"),
+) -> None:
+    """在全量 270 条猜想上挖掘跨分区「隐秘共振」与「隐藏拼图（Meta-Conjectures）」。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        graph = build_resonance_graph(
+            cfg,
+            db,
+            top_edges=top_edges,
+            min_score=min_score,
+            cross_section_only=cross_only,
+            blind_spot_only=blind_only,
+        )
+    out_dir = cfg.paths.runs_dir / "resonance"
+    md_path, json_path = write_resonance_outputs(graph, out_dir)
+    st = graph["stats"]
+    console.print(
+        f"[bold green]共振图谱生成完成[/bold green]：节点 {st['n_nodes']} | "
+        f"强边 {st['n_edges_kept']}（跨分区 {st['n_cross_section_edges']}，盲区 {st['n_blind_spot_edges']}）| "
+        f"Meta-Conjectures {st['n_meta_conjectures']}"
+    )
+    console.print(f"报告：{escape(str(md_path))}")
+    for mc in graph["meta_conjectures"][:5]:
+        ids = ", ".join(f"#{x}" for x in mc["member_ids"])
+        console.print(f"  - {mc['meta_id']} [{ids}] ({' × '.join(mc['sections'])}) 锚点={mc['anchors']}", markup=False)
+
+
+# ---------- Observatory ----------
+@obs_app.command("build")
+def obs_build(
+    out_dir: Optional[Path] = typer.Option(None, help="输出目录（默认 data/runs/observatory）"),
+) -> None:
+    """一键生成零依赖单文件交互式 HTML5 研究舱（星图 + 贝叶斯模拟器 + FFT 示波器 + 陪审团）。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    with LabDB(cfg.paths.db) as db:
+        html_path = generate_observatory(cfg, db, out_dir=out_dir)
+    console.print(f"[bold green]交互式研究舱已生成[/bold green]：{escape(str(html_path))}")
+
+
+# ---------- Catalog ----------
+@catalog_app.command("sync")
+def catalog_sync(
+    local_index: Optional[Path] = typer.Option(None, help="可选：从本地已下载的 index.json 导入"),
+) -> None:
+    """从 conjectures.claude.com 同步全量 270 条公开猜想到 DuckDB。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        n, out_file = sync_catalog(cfg, db, local_index=local_index)
+    console.print(f"[green]已同步 {n} 条官方猜想[/green] -> {escape(str(out_file))}")
+
+
+@catalog_app.command("sync-details")
+def catalog_sync_details(
+    concurrency: int = typer.Option(6, help="并发下载数（1–16）"),
+    limit: Optional[int] = typer.Option(None, help="仅缓存前 N 条（用于试跑）"),
+    force: bool = typer.Option(False, help="强制覆盖已缓存文件"),
+) -> None:
+    """并发断点缓存全量 270 条猜想的完整 page.json（解锁共享 PRJNA 连线、铁证盲区与机会地图）。"""
+    cfg = load_config()
+
+    def _cb(done: int, total: int, cid: str, status: str) -> None:
+        if done % 25 == 0 or done == total:
+            console.print(f"  进度 {done}/{total} (最新 #{cid}: {status})", markup=False)
+
+    with LabDB(cfg.paths.db) as db:
+        st = sync_all_details(cfg, db, concurrency=concurrency, limit=limit, force=force, on_progress=_cb)
+    console.print(
+        f"[bold green]详情缓存完成[/bold green]：总计 {st['total']} | 新下载 {st['downloaded']} | "
+        f"跳过已缓存 {st['skipped_cached']} | 失败 {st['failed']}"
+    )
+
+
+@catalog_app.command("opportunities")
+def catalog_opportunities(
+    status: Optional[str] = typer.Option(None, help="过滤状态：UNCLAIMED / CLAIMED / UNCACHED"),
+    section: Optional[str] = typer.Option(None, help="按分区过滤"),
+    limit: int = typer.Option(25, help="终端显示条数"),
+) -> None:
+    """生成「已认领机构 vs 无人区黄金靶子」机会地图。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        graph = build_resonance_graph(cfg, db, top_edges=180, min_score=0.22)
+        meta_ids = {mid for mc in graph["meta_conjectures"] for mid in mc["member_ids"]}
+        opp = build_opportunity_map(cfg, db, meta_member_ids=meta_ids)
+    md, js = write_opportunity_outputs(opp, cfg.paths.runs_dir / "opportunity")
+    st = opp["stats"]
+    console.print(
+        f"[bold green]机会地图已生成[/bold green]：已缓存 {st['cached']}/{st['total']} | "
+        f"无人区 {st['unclaimed']} | 已认领 {st['claimed']} | 报告：{escape(str(md))}"
+    )
+    rows = [
+        e
+        for e in opp["entries"]
+        if (not status or e["outcome_status"] == status.upper())
+        and (not section or e["section"].lower() == section.lower())
+    ][:limit]
+    table = Table(title=f"Opportunity Map ({len(rows)} shown)")
+    for col in ("Score", "ID", "Status", "Section", "PRJ/SRR", "Title"):
+        table.add_column(col)
+    for e in rows:
+        st_txt = e["outcome_status"] + (f" ({e['outcome_org'][:22]})" if e["outcome_org"] else "")
+        table.add_row(str(e["opportunity_score"]), f"#{e['id']}", st_txt, e["section"], f"{e['bioproject_count']}/{e['srr_count']}", e["title"][:58])
+    console.print(table)
+
+
+@catalog_app.command("list")
+def catalog_list(
+    section: Optional[str] = typer.Option(None, help="按分区过滤，如 gene-editors / genetic-codes"),
+    keyword: Optional[str] = typer.Option(None, "-k", help="按关键词搜索标题与主题"),
+    limit: int = typer.Option(20, help="最多显示条数"),
+) -> None:
+    """列出或搜索本地已同步的官方猜想。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        items = db.query_conjectures(section=section, keyword=keyword, limit=limit)
+    table = Table(title=f"Claude Conjectures ({len(items)} shown)")
+    table.add_column("ID", justify="right")
+    table.add_column("Section")
+    table.add_column("Title")
+    for c in items:
+        table.add_row(c.id, c.section, c.title)
+    console.print(table)
+
+
+@catalog_app.command("show")
+def catalog_show(
+    conjecture_id: str = typer.Argument(..., help="猜想 ID，例如 4 或 31"),
+    fetch_detail: bool = typer.Option(False, help="同时下载并缓存完整 page.json"),
+) -> None:
+    """查看单条猜想摘要与 URL。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        rec = db.get_conjecture(conjecture_id)
+    if not rec:
+        console.print(f"[red]未找到猜想 {escape(conjecture_id)}，请先执行 `conjecture-lab catalog sync`[/red]")
+        raise typer.Exit(1)
+    console.print(f"[bold]#{escape(rec.id)} {escape(rec.title)}[/bold]")
+    console.print(f"Section: {rec.section} | Status: {rec.status} | URL: {rec.url}", markup=False)
+    console.print(f"Topics: {', '.join(rec.topics[:10])}", markup=False)
+    console.print(f"\n{rec.summary}", markup=False)
+    if fetch_detail:
+        detail = fetch_conjecture_detail(cfg, rec)
+        console.print(f"\n[green]已缓存完整详情 JSON（{len(json.dumps(detail))} bytes）[/green]")
+
+
+# ---------- Direction 2: Audit ----------
+@audit_app.command("run")
+def audit_run(
+    conjecture_id: Optional[str] = typer.Option(None, "--id", help="官方猜想 ID（如 4 / 31）"),
+    input_json: Optional[Path] = typer.Option(None, "--input", help="自定义 AuditInput JSON 文件"),
+    dna_fasta: Optional[Path] = typer.Option(None, help="附加 DNA FASTA 路径"),
+    protein_fasta: Optional[Path] = typer.Option(None, help="附加蛋白 FASTA 路径"),
+    structure: Optional[Path] = typer.Option(None, help="附加结构文件（PDB/mmCIF）"),
+    structure_db: Optional[Path] = typer.Option(None, help="VIA-align 目标结构目录或单文件"),
+    gates: Optional[str] = typer.Option(None, help="仅运行指定关卡，例如 1,2,3"),
+    offline: bool = typer.Option(False, help="离线模式（跳过外网文献/详情/ESMFold 请求）"),
+    reverse_decoy: bool = typer.Option(True, "--reverse-decoy/--no-reverse-decoy", help="Gate 5 自动运行 VIA-align 反向骨架红队"),
+    mode: Optional[str] = typer.Option(None, help="覆盖 LLM 模式：auto | llm | heuristic"),
+) -> None:
+    """运行方向 2 干实验六关审计 + 贝叶斯 bits/$ 证伪计划 + 红队盲测。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    router = LLMRouter(cfg, mode_override=mode)
+
+    if input_json:
+        inp = AuditInput.model_validate_json(input_json.read_text(encoding="utf-8"))
+    elif conjecture_id:
+        with LabDB(cfg.paths.db) as db:
+            rec = db.get_conjecture(conjecture_id)
+        if not rec:
+            console.print(f"[red]未找到猜想 {escape(conjecture_id)}，请先同步目录或使用 --input。[/red]")
+            raise typer.Exit(1)
+        detail = {}
+        try:
+            detail = fetch_conjecture_detail(cfg, rec, offline=offline)
+        except Exception as exc:
+            console.print(f"[yellow]拉取详情 JSON 失败，使用索引卡片继续：{escape(str(exc))}[/yellow]")
+        inp = conjecture_to_audit_input(rec, detail)
+    else:
+        console.print("[red]必须提供 --id 或 --input。[/red]")
+        raise typer.Exit(2)
+
+    if dna_fasta:
+        inp.dna_fasta_path = str(dna_fasta.resolve())
+    if protein_fasta:
+        inp.protein_fasta_path = str(protein_fasta.resolve())
+    if structure:
+        inp.structure_path = str(structure.resolve())
+    if structure_db:
+        inp.structure_db_path = str(structure_db.resolve())
+
+    enabled = {int(x.strip()) for x in gates.split(",") if x.strip()} if gates else None
+    report = run_audit(inp, cfg, router, offline=offline, enabled_gates=enabled, reverse_decoy=reverse_decoy)
+    md_path = write_audit_markdown(report)
+    with LabDB(cfg.paths.db) as db:
+        db.save_audit(report)
+
+    b = report.bayesian
+    b_str = f" | Bayesian {b.prior:.1%} → {b.posterior:.1%} (log10 BF={b.total_log10_bf:+.2f})" if b else ""
+    console.print(f"[bold green]审计完成[/bold green]：{report.verdict.value} ({report.overall_score}/100){b_str}")
+    if report.outcome_note:
+        console.print(f"官方动态：{escape(report.outcome_note)}")
+    console.print(f"Markdown 报告：{escape(str(md_path))}")
+    for g in report.gates:
+        console.print(f"  - G{g.gate} {g.name}: [{g.status.value}] {g.score:.1f} — {g.summary}", markup=False)
+    if b and b.falsification_plan:
+        top = b.falsification_plan[0]
+        console.print(
+            f"  [cyan]最优下一步（bits/$ 最高）[/cyan]：{escape(top.name)} "
+            f"(~${top.cost_usd:.0f}, EIG={top.eig_bits:.3f}b, 若+→{top.posterior_if_pos:.1%}, 若-→{top.posterior_if_neg:.1%})"
+        )
+
+
+@audit_app.command("list")
+def audit_list(limit: int = typer.Option(20)) -> None:
+    """查看历史审计记录。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        rows = db.list_audits(limit=limit)
+    table = Table(title="Audit Runs")
+    for col in ("run_id", "target_id", "verdict", "overall_score", "created_at"):
+        table.add_column(col)
+    for r in rows:
+        table.add_row(r["run_id"], r["target_id"], r["verdict"], str(r["overall_score"]), r["created_at"])
+    console.print(table)
+
+
+# ---------- Direction 1: Discover ----------
+@discover_app.command("run")
+def discover_run(
+    input_path: Path = typer.Option(..., "--input", help="输入文件（FASTA / VIA-align TSV / JSONL / CSV）"),
+    profile: str = typer.Option("phage_gazing", "--profile", help="预设名或 YAML 路径"),
+    run_id: Optional[str] = typer.Option(None, help="指定 run_id 以断点续跑"),
+    max_windows: Optional[int] = typer.Option(None, help="覆盖层 1 Explorer 最大处理数"),
+    max_investigate: Optional[int] = typer.Option(None, help="覆盖层 2 Investigator 最大处理数"),
+    max_critic: Optional[int] = typer.Option(None, help="覆盖层 3 陪审团最大处理数"),
+    offline: bool = typer.Option(False, help="离线模式（跳过外网文献检索）"),
+    mode: Optional[str] = typer.Option(None, help="覆盖 LLM 模式：auto | llm | heuristic"),
+) -> None:
+    """运行方向 1 四层迷你 AI 科学发现机（含 FFT/LZMA 预筛、红队盲测与五席陪审团）。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    prof = load_profile(profile, root=cfg.root)
+    router = LLMRouter(cfg, mode_override=mode)
+    with LabDB(cfg.paths.db) as db:
+        res = run_discovery(
+            input_path=input_path.resolve(),
+            profile=prof,
+            cfg=cfg,
+            db=db,
+            router=router,
+            offline=offline,
+            run_id=run_id,
+            max_windows=max_windows,
+            max_investigate=max_investigate,
+            max_critic=max_critic,
+        )
+    console.print(
+        f"[bold green]发现完成[/bold green]：{escape(res['run_id'])} | "
+        f"预筛 {res['prescreened']} → 提名 {res['total_leads']} → 通过 {res['passed']} → 淘汰 {res['rejected']}"
+    )
+    console.print(f"简报：{escape(res['digest_md'])}")
+
+
+@discover_app.command("runs")
+def discover_runs() -> None:
+    """查看所有发现轮次的漏斗统计。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        rows = db.lead_summary_by_run()
+    table = Table(title="Discovery Runs")
+    for col in ("run_id", "profile", "total", "raw", "enriched", "passed", "rejected", "verified"):
+        table.add_column(col)
+    for r in rows:
+        table.add_row(*[str(r[c]) for c in ("run_id", "profile", "total", "raw", "enriched", "passed", "rejected", "verified")])
+    console.print(table)
+
+
+@discover_app.command("leads")
+def discover_leads(
+    run_id: Optional[str] = typer.Option(None),
+    status: Optional[LeadStatus] = typer.Option(None),
+    limit: int = typer.Option(30),
+) -> None:
+    """查看发现线索列表。"""
+    cfg = load_config()
+    with LabDB(cfg.paths.db) as db:
+        items = db.get_leads(run_id=run_id, status=status, limit=limit)
+    table = Table(title=f"Discovery Leads ({len(items)})")
+    for col in ("lead_id", "status", "score", "type", "title"):
+        table.add_column(col)
+    for ld in items:
+        table.add_row(ld.lead_id, ld.status.value, f"{ld.final_score:.0f}", ld.anomaly_type, ld.title)
+    console.print(table)
+
+
+@discover_app.command("calibrate")
+def discover_calibrate(
+    dataset: Path = typer.Option(..., "--dataset", help="正负标注校准集 JSON"),
+    mode: Optional[str] = typer.Option(None, help="auto | llm | heuristic"),
+) -> None:
+    """使用正负样本校准层 3 五席陪审团 Rubric。"""
+    cfg = load_config()
+    router = LLMRouter(cfg, mode_override=mode)
+    res = run_calibration(
+        dataset_path=dataset.resolve(),
+        router=router,
+        pass_score=cfg.discovery.critic_pass_score,
+        veto_enabled=cfg.discovery.skeptic_veto_enabled,
+    )
+    console.print(
+        f"[bold]校准结果[/bold]：accuracy={res['accuracy']} | precision={res['precision']} | "
+        f"recall={res['recall']} (TP={res['tp']}, FP={res['fp']}, TN={res['tn']}, FN={res['fn']})"
+    )
+    for d in res["details"]:
+        console.print(f"  - {d['id']}: true={d['label']} pred={d['predicted']} score={d['score']} veto={d['veto_reasons']}", markup=False)
+
+
+if __name__ == "__main__":
+    app()

@@ -1,0 +1,20 @@
+# 预设切口 B：VIA-align 远程蛋白结构同源挖掘
+name: remote_structure
+domain: biology
+mode: via_align_tsv
+description: "对 VIA-align 输出的 TSV（allvsall 或 search）做预筛，专门捕获“序列相似度极低（identity < 20%）但结构打分极高（score+z >= 15 或 z >= 6）”的远程同源或未知酶候选。"
+
+prescreen:
+  top_k: 100
+  max_identity_pct: 20.0
+  min_z: 6.0
+  min_score_plus_z: 12.0
+  min_aligned_residues: 70
+  min_cover_pct: 40.0
+  exclude_self: true
+
+explorer:
+  focus_prompt: |
+    你正在审查序列相似度极低但三维结构高度相似的蛋白对（VIA-align 输出）。
+    请优先过滤掉纯螺旋束/重复卷曲螺旋/β-螺旋桨带来的假阳性相似，
+    重点提名：跨界（如病毒↔真核、极端微生物↔已知工业酶）且可能保留催化口袋的远程同源功能猜想。

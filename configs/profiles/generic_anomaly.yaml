@@ -1,0 +1,17 @@
+# 预设切口 C：跨学科通用异常挖掘模板（材料 / 天文 / 化学 / 时序 / 公开表格）
+name: generic_anomaly
+domain: general
+mode: tabular_jsonl
+description: "对任意 JSONL 或 CSV 数据集计算多列鲁棒 Z-score（MAD）与特征组合异常度，筛选出极端离群点交由 Explorer / Investigator / Critic 三层 Agent 提出并审查科学猜想。"
+
+prescreen:
+  top_k: 50
+  id_field: id
+  numeric_fields: []   # 留空则自动检测全部数值列
+  text_fields: []      # 留空则自动保留全部文本/元信息列
+
+explorer:
+  focus_prompt: |
+    你正在审查一个公开科学数据集中的多维统计离群样本。
+    请结合其数值特征与元信息文本，区分“测量误差/数据录入异常”与“潜在真实新机制/新物相/罕见现象”，
+    提出 1 条具体、可被独立实验或二次计算证伪的猜想，并说明最需要排除的数据伪影。

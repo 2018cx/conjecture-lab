@@ -1,0 +1,28 @@
+# 预设切口 A：噬菌体 / 病毒基因组「凝视」挖掘
+name: phage_gazing
+domain: biology
+mode: fasta_window
+description: "扫描噬菌体或小型病毒 FASTA，利用 CPU 滑窗筛出 GC 突变、高熵/低熵异质区、异常重复阵列和编码密度断点，再交由三层 Agent 挖掘反防御系统、超小核酸酶与重编码位点。"
+
+prescreen:
+  window_bp: 4000
+  step_bp: 2000
+  min_contig_bp: 1500
+  top_k: 100
+  weights:
+    gc_shift: 0.20
+    kmer_entropy_shift: 0.12
+    direct_repeat_density: 0.22
+    inverted_repeat_density: 0.10
+    orf_anomaly: 0.08
+    non_triplet_fft: 0.16       # Voss FFT 非三联体（2/5/8/16-bp）异常尖峰
+    compression_surprise: 0.08  # zlib/LZMA 条件压缩新奇度
+    pr2_violation: 0.04         # Chargaff 第二宇称律破缺
+
+explorer:
+  focus_prompt: |
+    重点寻找噬菌体或移动 DNA 元件中的非常规现象：
+    1. 类似 CRISPR 或 FRIDGE 的短重复阵列及其紧邻的未知 ORF；
+    2. 明显的水平基因转移（HGT）岛或宿主 GC 严重偏离的防卫/反防卫操纵子；
+    3. 异常密集的终止密码子（可能暗示遗传密码重分配/通读）或异常短小高密度 ORF（隐藏微蛋白/抗噬菌体短肽）；
+    4. 长反向重复/发夹结构（可能为催化 RNA、核糖开关或非典型 tRNA）。
