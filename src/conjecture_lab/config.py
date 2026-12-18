@@ -90,9 +90,18 @@ class DiscoveryConfig(BaseModel):
     skeptic_veto_enabled: bool = True
 
 
+class OrgConfig(BaseModel):
+    name: str = "LBD"
+    display_name: str = "LBD Research"
+    tagline: str = "Literature-Based & Biological Discovery"
+    repo_slug: str = "LBD-Literature-Based-Discovery/conjecture-lab"
+    consortium_name: str = "The LBD Conjecture-Lab Consortium"
+
+
 class AppConfig(BaseModel):
     root: Path
     paths: PathsConfig
+    org: OrgConfig = Field(default_factory=OrgConfig)
     catalog_base_url: str = "https://conjectures.claude.com"
     catalog_index_path: str = "/data/index.json"
     audit: AuditConfig = Field(default_factory=AuditConfig)
@@ -151,6 +160,7 @@ def load_config(config_path: Path | None = None, root: Path | None = None) -> Ap
     return AppConfig(
         root=proj_root,
         paths=paths,
+        org=OrgConfig(**(data.get("organization") or {})),
         catalog_base_url=cat.get("base_url", "https://conjectures.claude.com"),
         catalog_index_path=cat.get("index_path", "/data/index.json"),
         audit=AuditConfig(**(data.get("audit") or {})),

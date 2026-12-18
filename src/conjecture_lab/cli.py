@@ -26,9 +26,11 @@ from .models import AuditInput, LeadStatus
 from .network.ledger import rebuild_ledger
 from .network.pack import detect_github_user, pack_receipt, submit_receipt_pr
 from .network.registry import generate_registry, load_registry, pick_next_tasks
+from .network.runner import auto_run_task, claim_task_issue
 from .network.schema import TASK_SPECS
 from .network.verify import load_all_receipts, verify_all_receipts, verify_receipt_file
 from .opportunity import build_opportunity_map, write_opportunity_outputs
+from .org import current_repo_slug, migrate_org_slug
 from .tools.info_theory import analyze_dna_signal
 from .tools.redteam import redteam_dna_sequence
 from .tools.sequence import read_fasta
@@ -41,13 +43,15 @@ catalog_app = typer.Typer(help="同步与检索官方 conjectures.claude.com 目
 audit_app = typer.Typer(help="方向 2：干实验六关独立审计 + 贝叶斯证伪")
 discover_app = typer.Typer(help="方向 1：四层迷你 AI 科学发现机 + 共振图谱")
 obs_app = typer.Typer(help="离线单文件交互式 HTML5 研究舱")
-net_app = typer.Typer(help="GitHub-native 分布式协作网络（认领微任务、打包回执、验票、账本与 PR）")
+net_app = typer.Typer(help="GitHub-native 分布式协作网络（认领微任务、一键运行、打包回执、验票、账本与 PR）")
+org_app = typer.Typer(help="LBD 组织配置与 GitHub Organization 一键迁移")
 
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(audit_app, name="audit")
 app.add_typer(discover_app, name="discover")
 app.add_typer(obs_app, name="observatory")
 app.add_typer(net_app, name="net")
+app.add_typer(org_app, name="org")
 
 console = Console()
 
@@ -99,6 +103,17 @@ def signal(
     for ent in entries[:5]:
         sp = analyze_dna_signal(ent.sequence, window=window, step=step)
         rt = redteam_dna_sequence(ent.sequence, n_markov=12)
+        hotspot_rt: dict[str, object] = {}
+        hotspot_coords = ""
+        if len(ent.sequence) > 8000:
+            pts = (sp.get("compression_curve") or {}).get("points") or []
+            if pts:
+                best_pt = min(pts, key=lambda p: float(p.get("self_ratio", 1.0)))
+                mid = (int(best_pt["start"]) + int(best_pt["end"])) // 2
+                h_start = max(0, mid - 2000)
+                h_end = min(len(ent.sequence), h_start + 4000)
+                hotspot_coords = f"{h_start}..{h_end}"
+                hotspot_rt = redteam_dna_sequence(ent.sequence[h_start:h_end], n_markov=12)
         fft = sp["fft"]
         console.print(f"[bold]{escape(ent.id)}[/bold] ({len(ent.sequence)} bp)")
         console.print(
@@ -111,7 +126,12 @@ def signal(
             f"  压缩/PR2: LZMA={sp['lzma_ratio']}, PR2={sp['pr2']['pr2_bias']}, CGR_occ={sp['cgr']['cgr_occupancy']}",
             markup=False,
         )
-        console.print(f"  红队盲测: {'PASS' if rt.get('passed') else 'FAIL'} — {rt.get('summary')}", markup=False)
+        console.print(f"  红队盲测 (前8kb基线): {'PASS' if rt.get('passed') else 'FAIL'} — {rt.get('summary')}", markup=False)
+        if hotspot_rt and hotspot_coords:
+            console.print(
+                f"  红队盲测 (最异常热点 {hotspot_coords}): {'PASS' if hotspot_rt.get('passed') else 'FAIL'} — {hotspot_rt.get('summary')}",
+                markup=False,
+            )
         for fl in sp["flags"]:
             console.print(f"  [yellow]FLAG:[/yellow] {escape(fl)}")
         if save:
@@ -119,7 +139,14 @@ def signal(
             out_dir.mkdir(parents=True, exist_ok=True)
             safe = "".join(c if c.isalnum() or c in "_-." else "_" for c in ent.id)[:40]
             out_p = out_dir / f"{safe}.json"
-            out_p.write_text(json.dumps({"name": ent.id, "signal": sp, "redteam": rt}, ensure_ascii=False), encoding="utf-8")
+            payload = {
+                "name": ent.id,
+                "signal": sp,
+                "redteam": rt,
+                "hotspot_coords": hotspot_coords,
+                "hotspot_redteam": hotspot_rt,
+            }
+            out_p.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
             console.print(f"  已保存示波器数据：{out_p}", markup=False)
 
 
@@ -535,7 +562,13 @@ def net_init(
 
     with LabDB(cfg.paths.db) as db:
         tasks, reg_path = generate_registry(cfg, db, keep_existing_status=not reset_status)
-    ledger = rebuild_ledger(net_dir, cfg.root, write_files=True)
+    ledger = rebuild_ledger(
+        net_dir,
+        cfg.root,
+        write_files=True,
+        repo_slug=cfg.org.repo_slug,
+        consortium_name=cfg.org.consortium_name,
+    )
     console.print(
         f"[bold green]协作网络已初始化[/bold green]：{len(tasks)} 个微任务 -> {escape(str(reg_path))}"
     )
@@ -550,11 +583,12 @@ def net_next(
     hardware: str = typer.Option("cpu", "--hardware", "--gpu", help="你的硬件上限：cpu | gpu_8gb | gpu_24gb"),
     task_type: Optional[str] = typer.Option(None, "--type", help="指定微任务类型，如 T5_via_decoy"),
     section: Optional[str] = typer.Option(None, help="按分区过滤"),
+    track: Optional[str] = typer.Option(None, "--track", help="按 META 拼图抱团过滤，如 META-02"),
     mode: str = typer.Option("any", help="any | open（首发） | replicate（复现） | dispute（仲裁）"),
     user: Optional[str] = typer.Option(None, help="排除自己已提交过的任务"),
     limit: int = typer.Option(12, help="返回条数"),
 ) -> None:
-    """按硬件能力与 bits/$ 优先级挑出最值得做的开放微任务。"""
+    """按硬件能力、META Track 与 bits/$ 优先级挑出最值得做的开放微任务。"""
     cfg = load_config()
     tasks = load_registry(cfg.root / "network" / "registry.jsonl")
     if not tasks:
@@ -568,20 +602,98 @@ def net_next(
         hardware=hw_norm,  # type: ignore[arg-type]
         task_type=task_type,  # type: ignore[arg-type]
         section=section,
+        track=track,
         mode=mode,
         exclude_user=user,
         limit=limit,
     )
     table = Table(title=f"Recommended Micro-Tasks (hw≤{hw_norm}, mode={mode}, {len(picks)} shown)")
-    for col in ("Task ID", "Status", "HW", "Min", "Pts", "Prio", "Title"):
+    for col in ("Task ID", "Track", "Status", "HW", "Min", "Pts", "Prio", "Title"):
         table.add_column(col)
     for t in picks:
-        table.add_row(t.task_id, t.status, t.hardware, str(t.est_minutes), str(t.points), str(t.priority), t.title[:48])
+        table.add_row(t.task_id, t.meta_cluster or "-", t.status, t.hardware, str(t.est_minutes), str(t.points), str(t.priority), t.title[:44])
     console.print(table)
     if picks:
         first = picks[0]
-        console.print(f"\n[cyan]起手提示 ({first.task_type})[/cyan]：{TASK_SPECS[first.task_type]['hint']}")
-        console.print(f"打包命令：`conjecture-lab net pack --task {first.task_id} --verdict SUPPORT --from-report <report_or_tsv> --artifact <file>`", markup=False)
+        console.print(f"\n[cyan]起手提示 ({first.task_type})[/cyan]：{escape(TASK_SPECS[first.task_type]['hint'])}")
+        console.print(f"30秒一键运行：`conjecture-lab net run --task {first.task_id}`", markup=False)
+
+
+@net_app.command("run")
+def net_run(
+    task_id: str = typer.Option(..., "--task", help="微任务 ID，如 conj_4__T1_lit_audit"),
+    user: Optional[str] = typer.Option(None, "--user", help="GitHub 用户名（留空自动检测）"),
+    orcid: str = typer.Option("", help="你的 ORCID，如 0000-0000-0000-000X"),
+    display_name: str = typer.Option("", help="论文署名显示名"),
+    affiliation: str = typer.Option("", help="所属单位或 Independent"),
+    hardware_used: str = typer.Option("", help="运行硬件描述"),
+    dna_fasta: Optional[Path] = typer.Option(None, help="附加 DNA FASTA"),
+    protein_fasta: Optional[Path] = typer.Option(None, help="附加蛋白 FASTA"),
+    structure: Optional[Path] = typer.Option(None, help="附加结构文件（PDB/mmCIF）"),
+    structure_db: Optional[Path] = typer.Option(None, help="VIA-align 目标结构目录或文件"),
+    offline: bool = typer.Option(False, help="离线模式"),
+    notes: str = typer.Option("", help="补充说明"),
+) -> None:
+    """30 秒一键执行微任务对应的干实验 Gate、自动打包 SHA-256 回执并验票。"""
+    cfg = load_config()
+    cfg.ensure_dirs()
+    handle = user or detect_github_user()
+    if not handle:
+        console.print("[red]无法自动检测 GitHub 用户名，请通过 `--user <handle>` 指定。[/red]")
+        raise typer.Exit(2)
+    with LabDB(cfg.paths.db) as db:
+        try:
+            res = auto_run_task(
+                cfg=cfg,
+                db=db,
+                task_id=task_id,
+                contributor=handle,
+                offline=offline,
+                orcid=orcid,
+                display_name=display_name,
+                affiliation=affiliation,
+                hardware_used=hardware_used,
+                dna_fasta=dna_fasta,
+                protein_fasta=protein_fasta,
+                structure=structure,
+                structure_db=structure_db,
+                notes=notes,
+            )
+        except Exception as exc:
+            console.print(f"[red]执行失败：[/red]{escape(str(exc))}")
+            raise typer.Exit(1)
+    if res["mode"] == "cloud_exported":
+        console.print(f"[yellow]{escape(res['message'])}[/yellow]")
+        for cj in res.get("cloud_jobs") or []:
+            console.print(f"  - {cj}", markup=False)
+        return
+    console.print(f"[green]回执已生成[/green]：{escape(res['receipt_path'])} (verdict={res['verdict']}, relation={res['relation']})")
+    console.print(f"审计报告：{escape(res['report_md'])}")
+    if res["verified_ok"]:
+        console.print(f"[bold green]本地验票 PASS[/bold green]；运行 `conjecture-lab net submit --task {escape(task_id)}` 即可发起 PR。")
+    else:
+        console.print("[bold red]本地验票 FAIL（请补齐缺失指标或产物后重跑 net pack）：[/bold red]")
+        for e in res["errors"]:
+            console.print(f"  - {e}", markup=False)
+
+
+@net_app.command("claim")
+def net_claim(
+    task_id: str = typer.Option(..., "--task", help="微任务 ID"),
+    note: str = typer.Option("", help="认领备注"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="仅打印 gh 命令，不实际创建 Issue"),
+) -> None:
+    """发一条轻量 GitHub 软认领 Issue，减少多人撞车重复跑同一 GPU 任务。"""
+    cfg = load_config()
+    try:
+        res = claim_task_issue(cfg.root, task_id, repo_slug=cfg.org.repo_slug, note=note, dry_run=dry_run)
+    except Exception as exc:
+        console.print(f"[red]认领失败：[/red]{escape(str(exc))}")
+        raise typer.Exit(1)
+    if res.get("created"):
+        console.print(f"[green]软认领 Issue 已创建[/green]：{escape(res['issue_url'])}")
+    else:
+        console.print(f"[yellow]Dry-run[/yellow]: {escape(res['command'])}")
 
 
 @net_app.command("pack")
@@ -628,7 +740,10 @@ def net_pack(
     priors = [r for _, r in load_all_receipts(cfg.root / "network" / "receipts") if r.task_id == task_id]
     vr = verify_receipt_file(out_p, reg, priors)
     if vr.ok:
-        console.print(f"[bold green]本地验票 PASS[/bold green] (relation={vr.relation})；可运行 `conjecture-lab net submit --task {task_id}`。", markup=False)
+        console.print(
+            f"[bold green]本地验票 PASS[/bold green] (relation={escape(vr.relation)})；"
+            f"可运行 `conjecture-lab net submit --task {escape(task_id)}`。"
+        )
     else:
         console.print("[bold red]本地验票 FAIL：[/bold red]")
         for e in vr.errors:
@@ -679,7 +794,13 @@ def net_ledger(
 ) -> None:
     """重算全网积分账本、更新 registry.jsonl、生成 CONTRIBUTORS.md 与 CITATION.cff。"""
     cfg = load_config()
-    ledger = rebuild_ledger(cfg.root / "network", cfg.root, write_files=not dry_run)
+    ledger = rebuild_ledger(
+        cfg.root / "network",
+        cfg.root,
+        write_files=not dry_run,
+        repo_slug=cfg.org.repo_slug,
+        consortium_name=cfg.org.consortium_name,
+    )
     st = ledger["stats"]
     console.print(
         f"[bold green]账本已{'预览' if dry_run else '更新'}[/bold green]："
@@ -717,6 +838,43 @@ def net_submit(
         console.print("[yellow]Dry-run / 未检测到 gh CLI，请手动执行：[/yellow]")
         for cmd in res.get("commands") or []:
             console.print(f"  {cmd}", markup=False)
+
+
+# ---------- Organization ----------
+@org_app.command("status")
+def org_status() -> None:
+    """查看当前 LBD 组织配置与仓库 slug。"""
+    cfg = load_config()
+    o = cfg.org
+    console.print(f"[bold]{escape(o.display_name)}[/bold] ({escape(o.name)}) — {escape(o.tagline)}")
+    console.print(f"Repo Slug: {o.repo_slug}", markup=False)
+    console.print(f"Consortium: {o.consortium_name}", markup=False)
+    owner, repo = o.repo_slug.split("/", 1) if "/" in o.repo_slug else (o.repo_slug, "conjecture-lab")
+    console.print(f"Pages URL: https://{owner.lower()}.github.io/{repo}/", markup=False)
+
+
+@org_app.command("migrate")
+def org_migrate(
+    new_org: str = typer.Option(..., "--org", help="目标 GitHub 组织名，如 lbd 或 lbd-research"),
+    repo: str = typer.Option("conjecture-lab", "--repo", help="目标仓库名"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="仅预览将修改的文件，不写盘"),
+) -> None:
+    """批量将仓库配置、README、CITATION.cff 与组织主页模板迁移到新 GitHub 组织名。"""
+    cfg = load_config()
+    try:
+        res = migrate_org_slug(cfg.root, new_org=new_org, repo_name=repo, dry_run=dry_run)
+    except Exception as exc:
+        console.print(f"[red]迁移失败：[/red]{escape(str(exc))}")
+        raise typer.Exit(1)
+    console.print(
+        f"[bold green]组织迁移{'预览' if dry_run else '完成'}[/bold green]："
+        f"`{escape(res['old_slug'])}` → `{escape(res['new_slug'])}`（共 {len(res['changed_files'])} 个文件）"
+    )
+    for item in res["changed_files"]:
+        console.print(f"  - {item['file']} ({item['replacements']} 处)", markup=False)
+    console.print("\n下一步在 GitHub 上完成仓库转移与主页发布：")
+    for cmd in res["commands"]:
+        console.print(f"  {cmd}", markup=False)
 
 
 if __name__ == "__main__":

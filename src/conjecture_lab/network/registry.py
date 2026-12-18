@@ -52,7 +52,13 @@ def generate_registry(
     existing = {t.task_id: t for t in load_registry(target)} if keep_existing_status else {}
 
     graph = build_resonance_graph(cfg, db, top_edges=180, min_score=0.22)
-    meta_ids = {mid for mc in graph["meta_conjectures"] for mid in mc["member_ids"]}
+    meta_by_id: dict[str, str] = {}
+    for mc in graph["meta_conjectures"]:
+        mid_label = str(mc.get("meta_id") or "")
+        for member in mc["member_ids"]:
+            if member not in meta_by_id:
+                meta_by_id[member] = mid_label
+    meta_ids = set(meta_by_id.keys())
     opp = build_opportunity_map(cfg, db, meta_member_ids=meta_ids)
     opp_by_id = {e["id"]: e for e in opp["entries"]}
     records = db.query_conjectures(limit=2000)
@@ -81,6 +87,7 @@ def generate_registry(
                     receipt_count=prev.receipt_count if prev else 0,
                     verified_by=prev.verified_by if prev else [],
                     lab_status=lab_status,
+                    meta_cluster=meta_by_id.get(rec.id, prev.meta_cluster if prev else ""),
                 )
             )
     save_registry(tasks, target)
@@ -92,6 +99,7 @@ def pick_next_tasks(
     hardware: HardwareTier = "cpu",
     task_type: TaskType | None = None,
     section: str | None = None,
+    track: str | None = None,
     mode: str = "any",
     exclude_user: str | None = None,
     limit: int = 10,
@@ -114,6 +122,8 @@ def pick_next_tasks(
         if task_type and t.task_type != task_type:
             continue
         if section and t.section.lower() != section.lower():
+            continue
+        if track and t.meta_cluster.upper() != track.strip().upper():
             continue
         if ex and any(u.lower() == ex for u in t.verified_by):
             continue

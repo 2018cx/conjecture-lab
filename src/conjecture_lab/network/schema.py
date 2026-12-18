@@ -151,6 +151,7 @@ class MicroTask(BaseModel):
     receipt_count: int = 0
     verified_by: list[str] = Field(default_factory=list)
     lab_status: str = "UNCACHED"
+    meta_cluster: str = ""
 
 
 class ArtifactRef(BaseModel):

@@ -2,19 +2,20 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
-[![CI](https://github.com/liubendou/conjecture-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/liubendou/conjecture-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/actions/workflows/ci.yml)
 
 [English Documentation](README_EN.md)
 
 面向个人开发者与独立研究者的 **AI4Science 一体化工作台与 GitHub-native 协作网络**，围绕 Anthropic 公开的 *Claude Conjectures*（270 项生物学猜想）与 `VIA-align` 构建，融合 **方向 2（干实验审计）**、**方向 1（迷你 AI 科学发现机）** 与 **1,620 个可验证微任务众包网络** —— **零 API Key 可离线全流程运行，8 GB 显存笔记本友好**。
 
-> **🤝 3 分钟加入协作网络，每次贡献都永久署名！**  
-> 我们把 270 条猜想拆成了 **1,620 个 10–20 分钟的确定性微任务**（CPU / 8 GB / 24 GB GPU 均可参与）。每合并 1 个带 `SHA-256` 的回执 PR，GitHub Actions 自动验票、按 **首发 `1.0×` / 独立复现 `0.8×` / 有效打假 `2.0×`** 计分，并自动写入 [CONTRIBUTORS.md](CONTRIBUTORS.md)、[CITATION.cff](CITATION.cff) 与在线研究舱排行榜。详见 [联盟宪章 CHARTER.md](CHARTER.md)（含 **4 级论文署名阶梯**、CRediT 角色、`CC-BY-4.0` 数据协议及 Grant/IP 边界）。
+> **🤝 30 秒加入 LBD 协作网络，每次贡献都永久署名！**  
+> 由 **LBD Research（*Literature-Based & Biological Discovery*）** 发起。我们把 270 条猜想拆成了 **1,620 个 10–20 分钟的确定性微任务**（支持 `--track META-02` 按专题论文抱团）。每合并 1 个带 `SHA-256` 的回执 PR，GitHub Actions 自动校验作者身份与数据、按 **首发 `1.0×` / 独立复现 `0.8×` / 有效打假 `2.0×`** 计分，并自动写入 [CONTRIBUTORS.md](CONTRIBUTORS.md)、[CITATION.cff](CITATION.cff) 与 [在线研究舱](https://lbd-literature-based-discovery.github.io/conjecture-lab/)。详见 [CHARTER.md](CHARTER.md)（4 级署名阶梯 / CRediT / `CC-BY-4.0` / Grant 与 IP 边界）与 [org-profile/](org-profile/README.md)（组织主页迁移套件）。
 > ```bash
-> conjecture-lab net next --gpu cpu                                # 按硬件挑一个高价值微任务
-> conjecture-lab net pack --task conj_4__T3_dnds_phylo --verdict SUPPORT --metrics '{"independent_projects":5}' --orcid 0000-0000-0000-000X
-> conjecture-lab net submit --task conj_4__T3_dnds_phylo           # 一键开 PR，CI 自动验票
+> conjecture-lab net next --gpu cpu --track META-02                # 按硬件与专题抱团挑任务
+> conjecture-lab net run --task conj_4__T1_lit_audit --orcid 0000-0000-0000-000X   # 一键运行+打包+验票
+> conjecture-lab net submit --task conj_4__T1_lit_audit            # 一键开 PR，CI 自动验票；合入后自动获邀加入组织！
 > ```
+> 想先加入组织再挑任务？直接点此 [**提交 `[Join]` 入组申请**](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/new?template=join_org.md)。
 
 ---
 
@@ -45,7 +46,7 @@
 ## 快速安装
 
 ```bash
-git clone https://github.com/liubendou/conjecture-lab.git
+git clone https://github.com/LBD-Literature-Based-Discovery/conjecture-lab.git
 cd conjecture-lab
 
 # 1. 创建 Python 3.12 环境并安装

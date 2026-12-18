@@ -16,15 +16,59 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
-      - name: Install conjecture-lab
-        run: uv pip install --system -e .
+          enable-cache: true
+      - name: Install conjecture-lab into isolated venv
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e .
+      - name: Enforce PR author matches receipt filename (anti-impersonation)
+        id: author_check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const pr = context.payload.pull_request;
+            const author = (pr.user.login || '').toLowerCase();
+            let stewards = [];
+            if (fs.existsSync('network/stewards.json')) {
+              stewards = JSON.parse(fs.readFileSync('network/stewards.json', 'utf8')).map(s => String(s).toLowerCase());
+            }
+            if (stewards.includes(author)) {
+              core.info(`PR author @${author} is a steward; skipping filename-match restriction.`);
+              return;
+            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: pr.number,
+              per_page: 100
+            });
+            const violations = [];
+            for (const f of files) {
+              if (f.filename.startsWith('network/receipts/') && f.filename.endsWith('.json')) {
+                const stem = f.filename.split('/').pop().slice(0, -5).toLowerCase();
+                if (stem !== author) {
+                  violations.push(`\`${f.filename}\` does not match PR author \`@${author}\`.`);
+                }
+              }
+            }
+            if (violations.length) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: `### ❌ Anti-Impersonation Check Failed\nContributors may only add/edit their own receipt files:\n- ` + violations.join('\n- ')
+              });
+              core.setFailed(violations.join(' '));
+            }
       - name: Verify all receipts
         id: run_verify
         continue-on-error: true
-        run: conjecture-lab net verify --all --json-out /tmp/verify.json
+        run: .venv/bin/conjecture-lab net verify --all --json-out /tmp/verify.json
       - name: Post summary comment
         uses: actions/github-script@v7
         with:
@@ -34,7 +78,7 @@ jobs:
             const res = JSON.parse(fs.readFileSync('/tmp/verify.json', 'utf8'));
             const badge = res.ok ? '✅ **PASS**' : '❌ **FAIL**';
             const lines = [
-              `### Conjecture Lab Receipt Verifier: ${badge}`,
+              `### LBD Receipt Verifier: ${badge}`,
               `- Total receipts checked: **${res.total}** (passed: ${res.passed}, failed: ${res.failed})`,
               ''
             ];

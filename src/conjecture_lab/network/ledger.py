@@ -72,7 +72,8 @@ def rebuild_ledger(
     network_dir: Path,
     root_dir: Path,
     write_files: bool = True,
-    repo_slug: str = "liubendou/conjecture-lab",
+    repo_slug: str = "LBD-Literature-Based-Discovery/conjecture-lab",
+    consortium_name: str = "The LBD Conjecture-Lab Consortium",
 ) -> dict[str, Any]:
     reg_path = network_dir / "registry.jsonl"
     tasks = load_registry(reg_path)
@@ -270,10 +271,24 @@ def rebuild_ledger(
         for tt in TASK_SPECS
     }
 
+    by_track: dict[str, dict[str, Any]] = {}
+    tracks = sorted({t.meta_cluster for t in tasks if t.meta_cluster})
+    for tr in tracks:
+        sub = [t for t in tasks if t.meta_cluster == tr]
+        ver = sum(1 for t in sub if t.status == "VERIFIED")
+        by_track[tr] = {
+            "total": len(sub),
+            "verified": ver,
+            "submitted": sum(1 for t in sub if t.status == "SUBMITTED"),
+            "disputed": sum(1 for t in sub if t.status == "DISPUTED"),
+            "completion_pct": round(100.0 * ver / max(1, len(sub)), 1),
+        }
+
     ledger = {
         "schema_version": 1,
         "updated_at": utc_now(),
         "repo": repo_slug,
+        "consortium": consortium_name,
         "stats": {
             "total_tasks": len(tasks),
             "open": status_counts["OPEN"],
@@ -285,6 +300,7 @@ def rebuild_ledger(
             "coauthors_count": sum(1 for c in leaderboard if c["tier_rank"] >= 2),
             "completion_pct": round(100.0 * status_counts["VERIFIED"] / max(1, len(tasks)), 2),
             "by_type": by_type,
+            "by_track": by_track,
         },
         "leaderboard": leaderboard,
         "open_disputes": open_disputes[:100],
@@ -301,7 +317,8 @@ def rebuild_ledger(
             render_contributors_md(ledger), encoding="utf-8"
         )
         (root_dir / "CITATION.cff").write_text(
-            render_citation_cff(ledger, repo_slug=repo_slug), encoding="utf-8"
+            render_citation_cff(ledger, repo_slug=repo_slug, consortium_name=consortium_name),
+            encoding="utf-8",
         )
     return ledger
 
@@ -357,7 +374,11 @@ def render_contributors_md(ledger: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def render_citation_cff(ledger: dict[str, Any], repo_slug: str = "liubendou/conjecture-lab") -> str:
+def render_citation_cff(
+    ledger: dict[str, Any],
+    repo_slug: str = "LBD-Literature-Based-Discovery/conjecture-lab",
+    consortium_name: str = "The LBD Conjecture-Lab Consortium",
+) -> str:
     lines = [
         'cff-version: 1.2.0',
         'message: "If you use this software or the community-audited conjecture benchmark, please cite it as below."',
@@ -382,7 +403,7 @@ def render_citation_cff(ledger: dict[str, Any], repo_slug: str = "liubendou/conj
             lines.append(f'    orcid: "https://orcid.org/{c["orcid"]}"')
         if c["affiliation"]:
             lines.append(f'    affiliation: "{c["affiliation"]}"')
-    lines.append('  - name: "The Conjecture-Lab Consortium"')
+    lines.append(f'  - name: "{consortium_name}"')
     lines.extend(
         [
             'keywords:',

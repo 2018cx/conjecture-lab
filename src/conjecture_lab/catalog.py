@@ -121,7 +121,7 @@ def sync_all_details(
         sem = asyncio.Semaphore(max(1, min(16, concurrency)))
         stats = {"total": total, "downloaded": 0, "skipped_cached": 0, "failed": 0, "errors": []}
         done = 0
-        headers = {"User-Agent": "conjecture-lab/0.2 (+https://github.com/liubendou/conjecture-lab)"}
+        headers = {"User-Agent": f"conjecture-lab/0.4 (+https://github.com/{cfg.org.repo_slug})"}
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=True, headers=headers) as client:
             async def _fetch_one(rec: ConjectureRecord) -> None:
                 nonlocal done

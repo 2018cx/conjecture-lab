@@ -111,8 +111,12 @@ def verify_receipt_file(
                 f"Artifact `{art.filename}` is >50 MB; host externally (Zenodo/HF) and provide `url`."
             )
 
-    # 5. Consistency & anti-self-replication check
-    priors = [p for p in (prior_receipts_for_task or []) if p.contributor.lower() != rec.contributor.lower()]
+    # 5. Consistency & anti-self-replication check (strictly scoped to same task_id)
+    priors = [
+        p
+        for p in (prior_receipts_for_task or [])
+        if p.task_id == rec.task_id and p.contributor.lower() != rec.contributor.lower()
+    ]
     if rec.kind == "dispute":
         if not rec.notes.strip():
             res.errors.append("Dispute receipts must include detailed `notes` explaining the falsification.")

@@ -137,7 +137,7 @@ def test_pack_verify_replicate_conflict_and_ledger(tmp_path: Path):
     contrib_md = (tmp_path / "CONTRIBUTORS.md").read_text(encoding="utf-8")
     cff = (tmp_path / "CITATION.cff").read_text(encoding="utf-8")
     assert "@alice" in contrib_md and "@eve" in contrib_md
-    assert "The Conjecture-Lab Consortium" in cff
+    assert "Conjecture-Lab Consortium" in cff
     assert "eve" in cff
 
     # Dry-run submit prints commands without mutating git

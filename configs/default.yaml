@@ -1,4 +1,11 @@
 # Conjecture Lab 全局默认配置
+organization:
+  name: LBD
+  display_name: LBD Research
+  tagline: Literature-Based & Biological Discovery
+  repo_slug: LBD-Literature-Based-Discovery/conjecture-lab
+  consortium_name: The LBD Conjecture-Lab Consortium
+
 paths:
   db: data/runs/conjecture_lab.duckdb
   catalog_dir: data/catalog

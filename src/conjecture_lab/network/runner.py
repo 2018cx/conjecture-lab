@@ -1,0 +1,182 @@
+"""30-second one-command micro-task runner and lightweight GitHub Issue soft-claimer."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any, Literal
+
+from ..audit.pipeline import run_audit
+from ..audit.reporter import write_audit_markdown
+from ..catalog import conjecture_to_audit_input, fetch_conjecture_detail
+from ..config import AppConfig
+from ..db import LabDB
+from ..llm import LLMRouter
+from ..models import GateStatus
+from .pack import pack_receipt
+from .registry import load_registry
+from .verify import load_all_receipts, verify_receipt_file
+
+
+def _gate_to_verdict(status: GateStatus) -> Literal["SUPPORT", "REFUTE", "INCONCLUSIVE"]:
+    if status == GateStatus.PASS:
+        return "SUPPORT"
+    if status == GateStatus.FAIL:
+        return "REFUTE"
+    return "INCONCLUSIVE"
+
+
+_TASK_TO_GATE: dict[str, int] = {
+    "T1_lit_audit": 1,
+    "T2_sra_contam": 2,
+    "T3_dnds_phylo": 3,
+    "T4_boltz2_fold": 4,
+    "T5_via_decoy": 5,
+    "T6_ala_md": 6,
+}
+
+
+def auto_run_task(
+    cfg: AppConfig,
+    db: LabDB,
+    task_id: str,
+    contributor: str,
+    offline: bool = False,
+    orcid: str = "",
+    display_name: str = "",
+    affiliation: str = "",
+    hardware_used: str = "",
+    dna_fasta: Path | None = None,
+    protein_fasta: Path | None = None,
+    structure: Path | None = None,
+    structure_db: Path | None = None,
+    notes: str = "",
+) -> dict[str, Any]:
+    """Execute the matching dry-lab gate for a micro-task, pack its receipt, and verify locally."""
+    net_dir = cfg.root / "network"
+    reg = {t.task_id: t for t in load_registry(net_dir / "registry.jsonl")}
+    task = reg.get(task_id)
+    if task is None:
+        raise ValueError(f"Unknown task_id `{task_id}`.")
+
+    rec = db.get_conjecture(task.conjecture_id)
+    if rec is None:
+        raise ValueError(
+            f"Conjecture #{task.conjecture_id} not found in local DuckDB. "
+            "Run `conjecture-lab catalog sync` first."
+        )
+
+    detail: dict[str, Any] = {}
+    try:
+        detail = fetch_conjecture_detail(cfg, rec, offline=offline)
+    except Exception:
+        detail = {}
+
+    inp = conjecture_to_audit_input(rec, detail)
+    if dna_fasta:
+        inp.dna_fasta_path = str(dna_fasta.resolve())
+    if protein_fasta:
+        inp.protein_fasta_path = str(protein_fasta.resolve())
+    if structure:
+        inp.structure_path = str(structure.resolve())
+    if structure_db:
+        inp.structure_db_path = str(structure_db.resolve())
+
+    gate_num = _TASK_TO_GATE[task.task_type]
+    router = LLMRouter(cfg, mode_override="heuristic" if offline else None)
+    report = run_audit(
+        inp,
+        cfg,
+        router,
+        offline=offline,
+        enabled_gates={gate_num},
+        reverse_decoy=(gate_num == 5),
+    )
+    md_path = write_audit_markdown(report)
+    db.save_audit(report)
+
+    gate_res = report.gates[0]
+    run_dir = Path(report.report_dir)
+    report_json = run_dir / "report.json"
+
+    # For T4/T6 without external metrics, return exported cloud job guidance instead of a failing receipt.
+    if task.task_type in ("T4_boltz2_fold", "T6_ala_md") and gate_res.status in (
+        GateStatus.SKIP,
+        GateStatus.PENDING_CLOUD,
+    ):
+        return {
+            "mode": "cloud_exported",
+            "task_id": task_id,
+            "report_md": str(md_path),
+            "cloud_jobs": report.cloud_jobs,
+            "message": (
+                f"{task.task_type} requires GPU execution or external metrics. "
+                "Exported any available Boltz-2 / AlphaFold Server job files; once finished, pack via "
+                f"`conjecture-lab net pack --task {task_id} --metrics '{{\"iptm\":...,\"plddt\":...}}' --artifact <model.cif>`."
+            ),
+        }
+
+    artifacts: list[Path] = []
+    if gate_num == 5:
+        tsv = run_dir / "structures" / "reverse_decoy" / "redteam_summary.tsv"
+        if tsv.exists():
+            artifacts.append(tsv)
+    elif gate_num == 2 and report_json.exists() and gate_res.status != GateStatus.SKIP:
+        artifacts.append(report_json)
+
+    verdict = _gate_to_verdict(gate_res.status)
+    auto_notes = notes or f"Auto-run gate G{gate_num} ({gate_res.status.value}): {gate_res.summary}"
+    receipt_path, receipt = pack_receipt(
+        network_dir=net_dir,
+        task_id=task_id,
+        contributor=contributor,
+        verdict=verdict,
+        from_file=report_json,
+        artifact_paths=artifacts,
+        orcid=orcid,
+        display_name=display_name,
+        affiliation=affiliation,
+        hardware_used=hardware_used,
+        notes=auto_notes,
+    )
+    priors = [r for _, r in load_all_receipts(net_dir / "receipts") if r.task_id == task_id]
+    vr = verify_receipt_file(receipt_path, reg, priors)
+    return {
+        "mode": "packed",
+        "task_id": task_id,
+        "report_md": str(md_path),
+        "receipt_path": str(receipt_path),
+        "verdict": receipt.verdict,
+        "relation": vr.relation,
+        "verified_ok": vr.ok,
+        "errors": vr.errors,
+        "warnings": vr.warnings,
+    }
+
+
+def claim_task_issue(
+    root_dir: Path,
+    task_id: str,
+    repo_slug: str,
+    note: str = "",
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Open a lightweight soft-claim GitHub Issue to reduce duplicate GPU runs."""
+    reg = {t.task_id: t for t in load_registry(root_dir / "network" / "registry.jsonl")}
+    task = reg.get(task_id)
+    if task is None:
+        raise ValueError(f"Unknown task_id `{task_id}`.")
+    title = f"[Claim] {task_id} ({task.hardware}, {task.points} pts)"
+    body = (
+        f"Soft-claiming micro-task **`{task_id}`** (`{task.title}`).\n\n"
+        f"- **Current status**: `{task.status}` | **Hardware**: `{task.hardware}` | **Est**: `{task.est_minutes} min`\n"
+        f"- **Track**: `{task.meta_cluster or 'unclustered'}` | **Section**: `{task.section}`\n"
+        f"- **Note**: {note or 'Running now; will link receipt PR shortly.'}\n\n"
+        "_Soft claims are non-exclusive hints to reduce redundant GPU compute; independent replications are still welcome (0.8x)._"
+    )
+    cmd = ["gh", "issue", "create", "-R", repo_slug, "--title", title, "--body", body]
+    if dry_run or not shutil.which("gh"):
+        return {"created": False, "dry_run": True, "command": " ".join(cmd[:6]) + ' --body "..."', "title": title}
+    proc = subprocess.run(cmd, cwd=root_dir, capture_output=True, text=True, check=True)
+    return {"created": True, "issue_url": proc.stdout.strip(), "title": title}

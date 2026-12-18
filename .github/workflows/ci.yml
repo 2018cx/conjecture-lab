@@ -16,10 +16,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install package and test dependencies
-        run: uv pip install --system -e ".[dev]"
+          enable-cache: true
+      - name: Create isolated venv & install dependencies
+        run: |
+          uv venv --python "${{ matrix.python-version }}" .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
       - name: Run pytest (offline + decoy geometry; via-align binary test skips if absent)
-        run: pytest -v
-      - name: Smoke test CLI doctor
-        run: conjecture-lab doctor
+        run: .venv/bin/pytest -v
+      - name: Smoke test CLI doctor & net verify
+        run: |
+          .venv/bin/conjecture-lab doctor
+          .venv/bin/conjecture-lab net verify --all

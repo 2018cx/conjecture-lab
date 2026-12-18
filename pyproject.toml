@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "conjecture-lab"
-version = "0.3.0"
+version = "0.4.0"
 description = "Personal AI4Science workbench: Bayesian dry-lab auditing, VIA-align reverse-backbone red-teaming, FFT/NCD anomaly discovery, and an offline interactive observatory for Claude Conjectures."
 readme = "README_EN.md"
 license = { text = "Apache-2.0" }
@@ -48,9 +48,9 @@ dependencies = [
 dev = ["pytest>=8.0"]
 
 [project.urls]
-Homepage = "https://github.com/liubendou/conjecture-lab"
-Repository = "https://github.com/liubendou/conjecture-lab"
-Issues = "https://github.com/liubendou/conjecture-lab/issues"
+Homepage = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab"
+Repository = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab"
+Issues = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues"
 
 [project.scripts]
 conjecture-lab = "conjecture_lab.cli:app"

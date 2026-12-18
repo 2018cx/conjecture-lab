@@ -2,19 +2,20 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
-[![CI](https://github.com/liubendou/conjecture-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/liubendou/conjecture-lab/actions/workflows/ci.yml)
+[![CI](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/actions/workflows/ci.yml)
 
 [中文文档](README.md)
 
 A unified **personal AI4Science workbench & GitHub-native distributed verification network** for Anthropic's open *Claude Conjectures* catalog (270 candidate biological discoveries) and `VIA-align`. Combines a **6-gate Bayesian dry-lab auditor**, a **4-layer mini agentic discovery engine**, and **1,620 verifiable micro-bounties** — **works offline with zero API keys and is friendly to 8 GB VRAM laptops**.
 
-> **🤝 Join the Consortium in 3 Minutes — Every Merged PR Earns Permanent Credit!**  
-> All 270 conjectures are split into **1,620 deterministic 10–20 min micro-tasks** (`cpu` / `gpu_8gb` / `gpu_24gb`). Every merged PR carrying a `SHA-256` receipt is verified automatically by GitHub Actions, scored (**`1.0×` initial · `0.8×` independent replication · `2.0×` accepted falsification**), and written straight into [CONTRIBUTORS.md](CONTRIBUTORS.md), [CITATION.cff](CITATION.cff), and the live Observatory leaderboard. Read [CHARTER.md](CHARTER.md) for the **4-tier co-authorship ladder**, CRediT roles, `CC-BY-4.0` data license, and grant/IP boundaries.
+> **🤝 Join the LBD Consortium in 30 Seconds — Every Merged PR Earns Permanent Credit!**  
+> Hosted by **LBD Research (*Literature-Based & Biological Discovery*)**. All 270 conjectures are split into **1,620 deterministic 10–20 min micro-tasks** (team up per paper track via `--track META-02`). Every merged PR carrying a `SHA-256` receipt is author-checked & verified by GitHub Actions, scored (**`1.0×` initial · `0.8×` independent replication · `2.0×` accepted falsification**), and written straight into [CONTRIBUTORS.md](CONTRIBUTORS.md), [CITATION.cff](CITATION.cff), and the [live Observatory](https://lbd-literature-based-discovery.github.io/conjecture-lab/). See [CHARTER.md](CHARTER.md) and [org-profile/](org-profile/README.md).
 > ```bash
-> conjecture-lab net next --gpu cpu
-> conjecture-lab net pack --task conj_4__T3_dnds_phylo --verdict SUPPORT --metrics '{"independent_projects":5}' --orcid 0000-0000-0000-000X
-> conjecture-lab net submit --task conj_4__T3_dnds_phylo
+> conjecture-lab net next --gpu cpu --track META-02
+> conjecture-lab net run --task conj_4__T1_lit_audit --orcid 0000-0000-0000-000X
+> conjecture-lab net submit --task conj_4__T1_lit_audit            # Opens PR; auto-invited to the org once merged!
 > ```
+> Want to join first? [**Open a `[Join]` issue**](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues/new?template=join_org.md).
 
 ---
 
@@ -45,7 +46,7 @@ A unified **personal AI4Science workbench & GitHub-native distributed verificati
 ## Quick Start
 
 ```bash
-git clone https://github.com/liubendou/conjecture-lab.git
+git clone https://github.com/LBD-Literature-Based-Discovery/conjecture-lab.git
 cd conjecture-lab
 
 uv venv --python 3.12 .venv

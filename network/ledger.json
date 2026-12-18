@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T13:46:50+00:00",
-  "repo": "liubendou/conjecture-lab",
+  "updated_at": "2026-12-18T16:23:47+00:00",
+  "repo": "LBD-Literature-Based-Discovery/conjecture-lab",
+  "consortium": "The LBD Conjecture-Lab Consortium",
   "stats": {
     "total_tasks": 1620,
     "open": 1620,
@@ -48,6 +49,92 @@
         "verified": 0,
         "submitted": 0,
         "disputed": 0
+      }
+    },
+    "by_track": {
+      "META-01": {
+        "total": 30,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-02": {
+        "total": 30,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-03": {
+        "total": 30,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-04": {
+        "total": 24,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-05": {
+        "total": 24,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-06": {
+        "total": 30,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-07": {
+        "total": 18,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-08": {
+        "total": 24,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-09": {
+        "total": 30,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-10": {
+        "total": 24,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-11": {
+        "total": 18,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
+      },
+      "META-12": {
+        "total": 18,
+        "verified": 0,
+        "submitted": 0,
+        "disputed": 0,
+        "completion_pct": 0.0
       }
     }
   },

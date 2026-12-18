@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "network/**"
+      - "configs/default.yaml"
       - "src/conjecture_lab/viz/**"
       - "src/conjecture_lab/network/**"
   workflow_dispatch:
@@ -25,11 +26,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
-      - name: Install conjecture-lab
-        run: uv pip install --system -e .
+          enable-cache: true
+      - name: Install conjecture-lab into isolated venv
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e .
       - name: Rebuild ledger, CONTRIBUTORS.md, and CITATION.cff
-        run: conjecture-lab net ledger
+        run: .venv/bin/conjecture-lab net ledger
       - name: Commit updated ledger if changed
         run: |
           if ! git diff --quiet network/registry.jsonl network/ledger.json CONTRIBUTORS.md CITATION.cff; then
@@ -41,8 +44,8 @@ jobs:
           fi
       - name: Sync public catalog index & build Observatory site
         run: |
-          conjecture-lab catalog sync || true
-          conjecture-lab observatory build --out-dir _site
+          .venv/bin/conjecture-lab catalog sync || true
+          .venv/bin/conjecture-lab observatory build --out-dir _site
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

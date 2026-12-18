@@ -1,0 +1,226 @@
+name: Auto-Invite to LBD Organization
+
+on:
+  # 1. Trigger automatically when a contributor's PR is merged (never checks out untrusted PR code!)
+  pull_request_target:
+    types: [closed]
+  # 2. Trigger when someone opens a [Join] issue or gets the `approved` label
+  issues:
+    types: [opened, labeled]
+  # 3. Trigger when a steward comments `/invite` on a [Join] issue
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+env:
+  TARGET_ORG: LBD-Literature-Based-Discovery
+  MIN_ACCOUNT_AGE_DAYS: "7"
+  # Set repository/org variable AUTO_INVITE_OPEN=true to invite eligible [Join] issues immediately
+  AUTO_INVITE_OPEN: ${{ vars.AUTO_INVITE_OPEN || 'false' }}
+
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate eligibility & send read-only org membership invite
+        uses: actions/github-script@v7
+        env:
+          ORG_INVITE_TOKEN: ${{ secrets.ORG_INVITE_TOKEN }}
+        with:
+          script: |
+            const org = process.env.TARGET_ORG;
+            const minDays = parseInt(process.env.MIN_ACCOUNT_AGE_DAYS || '7', 10);
+            const openMode = (process.env.AUTO_INVITE_OPEN || 'false').toLowerCase() === 'true';
+            const inviteToken = (process.env.ORG_INVITE_TOKEN || '').trim();
+            const ev = context.eventName;
+
+            let targetUser = null;
+            let userType = 'User';
+            let threadNumber = null;
+            let reason = '';
+            let bypassAge = false;
+            let shouldClose = false;
+
+            const isSteward = async (login) => {
+              try {
+                const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  username: login
+                });
+                return ['admin', 'maintain'].includes(data.permission);
+              } catch {
+                return false;
+              }
+            };
+
+            if (ev === 'pull_request_target') {
+              const pr = context.payload.pull_request;
+              if (!pr || !pr.merged || !pr.user) return;
+              targetUser = pr.user.login;
+              userType = pr.user.type || 'User';
+              threadNumber = pr.number;
+              reason = 'merged Pull Request';
+              bypassAge = true;
+            } else if (ev === 'issues') {
+              const issue = context.payload.issue;
+              const labels = (issue.labels || []).map(l => (l.name || '').toLowerCase());
+              if (!labels.includes('join-org')) return;
+              targetUser = issue.user.login;
+              userType = issue.user.type || 'User';
+              threadNumber = issue.number;
+              const approvedLabel = context.payload.action === 'labeled' &&
+                ((context.payload.label?.name || '').toLowerCase() === 'approved');
+              if (approvedLabel && await isSteward(context.payload.sender.login)) {
+                reason = `approved by @${context.payload.sender.login}`;
+                bypassAge = true;
+                shouldClose = true;
+              } else if (context.payload.action === 'opened' && openMode) {
+                reason = 'open-enrollment [Join] issue';
+                shouldClose = true;
+              } else if (context.payload.action === 'opened') {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: threadNumber,
+                  body: [
+                    `👋 Thanks for applying to join **@${org}**, @${targetUser}!`,
+                    '',
+                    'There are two ways your invitation is triggered:',
+                    '1. **Instant auto-invite**: Submit and merge any PR (even a 10-minute `conjecture-lab net run` receipt!).',
+                    '2. **Steward approval**: A maintainer will review and reply `/invite` here (or add the `approved` label).',
+                    '',
+                    '_Note: New members start with **Read** base permission and contribute via PRs. Please ensure you have read `CHARTER.md`._'
+                  ].join('\n')
+                });
+                return;
+              } else {
+                return;
+              }
+            } else if (ev === 'issue_comment') {
+              const issue = context.payload.issue;
+              const comment = context.payload.comment;
+              const labels = (issue.labels || []).map(l => (l.name || '').toLowerCase());
+              if (!labels.includes('join-org')) return;
+              if (!/^\/invite\b/i.test((comment.body || '').trim())) return;
+              if (!await isSteward(comment.user.login)) {
+                core.info(`Ignoring /invite from non-steward @${comment.user.login}`);
+                return;
+              }
+              targetUser = issue.user.login;
+              userType = issue.user.type || 'User';
+              threadNumber = issue.number;
+              reason = `/invite by @${comment.user.login}`;
+              bypassAge = true;
+              shouldClose = true;
+            }
+
+            if (!targetUser || userType !== 'User' || targetUser.endsWith('[bot]')) {
+              core.info(`Skipping non-human or empty user: ${targetUser}`);
+              return;
+            }
+
+            if (!inviteToken) {
+              core.warning('ORG_INVITE_TOKEN secret is not configured; cannot dispatch org invite.');
+              if (ev !== 'pull_request_target' && threadNumber) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: threadNumber,
+                  body: `ℹ️ Membership request for @${targetUser} is ready, but the \`ORG_INVITE_TOKEN\` secret has not been configured yet. A steward can invite manually at https://github.com/orgs/${org}/people or add \`ORG_INVITE_TOKEN\` (org \`Members: Read and write\`).`
+                });
+              }
+              return;
+            }
+
+            // Use built-in Node 20 fetch with the org PAT (avoids require() issues in github-script)
+            const ghApi = async (method, path, bodyObj) => {
+              const resp = await fetch(`https://api.github.com${path}`, {
+                method,
+                headers: {
+                  'Authorization': `Bearer ${inviteToken}`,
+                  'Accept': 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28',
+                  'User-Agent': 'lbd-auto-invite-workflow',
+                  ...(bodyObj ? { 'Content-Type': 'application/json' } : {})
+                },
+                body: bodyObj ? JSON.stringify(bodyObj) : undefined
+              });
+              const text = await resp.text();
+              let data = {};
+              try { data = text ? JSON.parse(text) : {}; } catch {}
+              return { status: resp.status, ok: resp.ok, data, text };
+            };
+
+            const encOrg = encodeURIComponent(org);
+            const encUser = encodeURIComponent(targetUser);
+
+            // Check if already a member or has a pending invite
+            const mem = await ghApi('GET', `/orgs/${encOrg}/memberships/${encUser}`);
+            if (mem.ok) {
+              core.info(`@${targetUser} already has org membership state: ${mem.data.state}`);
+              if (ev !== 'pull_request_target' && threadNumber) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: threadNumber,
+                  body: `✅ @${targetUser} is already **${mem.data.state}** in **@${org}**! Check https://github.com/${org} to accept if pending.`
+                });
+              }
+              if (shouldClose && threadNumber) {
+                await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: threadNumber, state: 'closed' });
+              }
+              return;
+            }
+            if (mem.status !== 404) {
+              throw new Error(`Unexpected GET membership status ${mem.status}: ${mem.text}`);
+            }
+
+            // Anti-spam account age check for open-enrollment issues
+            if (!bypassAge) {
+              const uResp = await ghApi('GET', `/users/${encUser}`);
+              if (!uResp.ok) throw new Error(`Failed to fetch user @${targetUser}: ${uResp.status}`);
+              const ageDays = (Date.now() - Date.parse(uResp.data.created_at)) / (1000 * 86400);
+              if (ageDays < minDays) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: threadNumber,
+                  body: `⏳ To prevent automated spam, open self-invite requires a GitHub account at least ${minDays} days old. A steward can still approve manually by commenting \`/invite\`, or your invite will be sent automatically once your first PR is merged!`
+                });
+                return;
+              }
+            }
+
+            // Send official GitHub invitation as regular read-only member (never admin)
+            const inv = await ghApi('PUT', `/orgs/${encOrg}/memberships/${encUser}`, { role: 'member' });
+            if (!inv.ok) {
+              throw new Error(`Failed to invite @${targetUser} (HTTP ${inv.status}): ${inv.text}`);
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: threadNumber,
+              body: [
+                `🎉 Welcome to **LBD Research (@${org})**, @${targetUser}!`,
+                '',
+                `An official GitHub organization invitation (role: \`member\`, triggered by: *${reason}*) has just been sent to your account.`,
+                `👉 **Please accept it here**: https://github.com/${org} (or via the GitHub email notification).`,
+                '',
+                'Once accepted, you can also make your membership **Public** on your profile at the People tab!'
+              ].join('\n')
+            });
+
+            if (shouldClose && threadNumber) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: threadNumber,
+                state: 'closed'
+              });
+            }

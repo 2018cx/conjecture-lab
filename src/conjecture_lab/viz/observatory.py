@@ -77,6 +77,7 @@ def collect_observatory_payload(
     ]
 
     return {
+        "org": cfg.org.model_dump(),
         "graph": graph,
         "opportunity": opportunity,
         "network": {"ledger": net_ledger, "top_tasks": top_tasks},
@@ -206,9 +207,16 @@ _TEMPLATE = r"""<!doctype html>
 <body>
 <header>
   <div class="brand">
-    <div class="dot"></div>
+    <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#0B1220" stroke="rgba(56,189,248,.35)" stroke-width="2"/>
+      <circle cx="32" cy="32" r="20" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 4"/>
+      <circle cx="20" cy="24" r="4" fill="#34D399"/>
+      <circle cx="44" cy="24" r="4" fill="#A78BFA"/>
+      <circle cx="32" cy="44" r="4.5" fill="#38BDF8"/>
+      <path d="M23 26L30 40M41 26L34 40M24 24H40" stroke="#E2E8F0" stroke-width="1.6" stroke-opacity="0.75"/>
+    </svg>
     <div>
-      <h1>CONJECTURE LAB · OBSERVATORY</h1>
+      <h1 id="brandTitle">LBD · CONJECTURE LAB OBSERVATORY</h1>
       <span id="subtitle">loading...</span>
     </div>
   </div>
@@ -338,6 +346,11 @@ _TEMPLATE = r"""<!doctype html>
         <div id="netBoard"></div>
       </div>
     </div>
+    <div class="card" style="margin-bottom:14px">
+      <h2>按 META 拼图抱团进度（Track Leaderboard）</h2>
+      <p class="desc">围绕同一篇专题论文抱团攻关：运行 <code>conjecture-lab net next --track META-02</code> 或点击按钮在 GitHub 申请成为 Track Lead。</p>
+      <div id="netTracks"></div>
+    </div>
     <div class="card">
       <div class="controls">
         <h2 style="margin:0;margin-right:auto">高优先级待认领微任务（按 bits/$ 排序）</h2>
@@ -383,9 +396,14 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const pct = p => (p * 100).toFixed(1) + "%";
 
 // Header & KPIs
+const ORG = DATA.org || {display_name: "LBD Research", repo_slug: "LBD-Literature-Based-Discovery/conjecture-lab"};
+const REPO_URL = "https://github.com/" + (ORG.repo_slug || "LBD-Literature-Based-Discovery/conjecture-lab");
+document.getElementById("brandTitle").textContent = `${ORG.name || "LBD"} · CONJECTURE LAB OBSERVATORY`;
 const st = DATA.graph.stats || {};
-document.getElementById("subtitle").textContent =
-  `OFFLINE SINGLE-FILE WORKBENCH · ${st.n_nodes || 0} CONJECTURES · ${DATA.audits.length} AUDITS · ${DATA.leads.length} LEADS`;
+document.getElementById("subtitle").innerHTML =
+  `${esc(ORG.tagline || "LITERATURE-BASED & BIOLOGICAL DISCOVERY")} · ${st.n_nodes || 0} CONJECTURES · ` +
+  `<a href="${esc(REPO_URL)}" target="_blank">GitHub</a> · ` +
+  `<a href="${esc(REPO_URL)}/blob/main/CHARTER.md" target="_blank">Charter</a>`;
 
 const kpiItems = [
   ["官方猜想节点", st.n_nodes || 0, ""],
@@ -399,15 +417,20 @@ document.getElementById("kpis").innerHTML = kpiItems.map(([k,v]) =>
   `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div></div>`
 ).join("");
 
-// Tabs
+// Tabs with URL hash deep-linking (#tab=map&id=22)
+function activateTab(tabName, updateHash) {
+  const target = document.getElementById("tab-" + tabName);
+  if (!target) return;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id === "tab-" + tabName));
+  if (tabName === "map") drawMap();
+  if (updateHash) {
+    const idPart = (tabName === "map" && selected) ? `&id=${encodeURIComponent(selected.id)}` : "";
+    history.replaceState(null, "", `#tab=${encodeURIComponent(tabName)}${idPart}`);
+  }
+}
 document.querySelectorAll("#tabs button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#tabs button").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-    if (btn.dataset.tab === "map") drawMap();
-  };
+  btn.onclick = () => activateTab(btn.dataset.tab, true);
 });
 
 // ================= TAB 1: STAR MAP =================
@@ -565,7 +588,12 @@ function renderInspector(n) {
     }).join("")}
   `;
 }
-window.selectById = id => { selected = nodeById[id] || null; renderInspector(selected); drawMap(); };
+window.selectById = id => {
+  selected = nodeById[id] || null;
+  renderInspector(selected);
+  drawMap();
+  if (selected) history.replaceState(null, "", `#tab=map&id=${encodeURIComponent(selected.id)}`);
+};
 canvas.onmousemove = ev => { hovered = findNode(ev); canvas.style.cursor = hovered ? "pointer" : "default"; drawMap(); };
 canvas.onclick = ev => { selected = findNode(ev); if (selected) renderInspector(selected); drawMap(); };
 ["qSearch","fCross","fBlind","fConnectedOnly"].forEach(id => document.getElementById(id).oninput = drawMap);
@@ -727,15 +755,17 @@ function renderSignal(item) {
   }
 
   const rt = item.redteam || {};
-  const rtHtml = rt.real ? `
+  const hrt = item.hotspot_redteam || {};
+  const renderRtBlock = (label, r) => r && r.real ? `
     <div style="margin-top:10px">
-      <span class="pill ${rt.passed?'ok':'bad'}">红队盲测 ${rt.passed?'PASS':'FAIL'}</span>
-      <span class="pill">真实 ${rt.real.composite}</span>
-      <span class="pill">Markov ${rt.markov_mean}±${rt.markov_std}</span>
-      <span class="pill">嵌合替身 ${rt.chimera_score}</span>
-      <span class="pill">z=${rt.z_margin} / p≈${rt.empirical_p}</span>
-      <p class="desc">${esc(rt.summary)}</p>
+      <span class="pill ${r.passed?'ok':'bad'}">${esc(label)} ${r.passed?'PASS':'FAIL'}</span>
+      <span class="pill">真实 ${r.real.composite}</span>
+      <span class="pill">Markov ${r.markov_mean}±${r.markov_std}</span>
+      <span class="pill">嵌合替身 ${r.chimera_score}</span>
+      <span class="pill">z=${r.z_margin} / p≈${r.empirical_p}</span>
+      <p class="desc">${esc(r.summary)}</p>
     </div>` : "";
+  const rtHtml = renderRtBlock("红队盲测", rt) + renderRtBlock(`热点窗口 ${item.hotspot_coords || ""}`, hrt);
 
   document.getElementById("scopeBody").innerHTML = `
     <div class="two-col">
@@ -850,18 +880,38 @@ document.getElementById("netBoard").innerHTML = lb.length ? `
     <td class="mono">${c.initial_count}/${c.replication_count}/${c.dispute_won_count}</td></tr>`).join("")}</tbody></table>
 ` : '<p class="desc">虚位以待——成为首位提交回执 PR 的贡献者！</p>';
 
+const byTrack = nst.by_track || {};
+const trackKeys = Object.keys(byTrack);
+document.getElementById("netTracks").innerHTML = trackKeys.length ? `
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">
+    ${trackKeys.map(tk => {
+      const v = byTrack[tk];
+      const issueUrl = `${REPO_URL}/issues/new?template=track_lead.md&title=${encodeURIComponent("[Track Lead] " + tk)}`;
+      return `<div class="kpi">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="pill acc">${esc(tk)}</span>
+          <a href="${esc(issueUrl)}" target="_blank" style="font-size:11px">申请 Lead →</a>
+        </div>
+        <div class="bar-track" style="margin:8px 0 6px"><div class="bar-fill" style="width:${Math.max(2, v.completion_pct||0)}%"></div></div>
+        <div class="mono" style="font-size:11px;color:var(--muted)">${v.verified}/${v.total} verified (${v.submitted} pending)</div>
+      </div>`;
+    }).join("")}
+  </div>
+` : '<p class="desc">运行 <code>conjecture-lab net init</code> 后将自动生成 META-01..12 抱团进度。</p>';
+
 function renderNetTasks() {
   const hw = document.getElementById("netHw").value;
   const tp = document.getElementById("netType").value;
   const rows = (net.top_tasks || []).filter(t => (!hw || t.hardware === hw) && (!tp || t.task_type === tp));
   document.getElementById("netTasks").innerHTML = rows.length ? `
-    <table><thead><tr><th>Task ID</th><th>状态</th><th>硬件</th><th>分值</th><th>标题</th><th>认领命令</th></tr></thead>
+    <table><thead><tr><th>Task ID</th><th>Track</th><th>状态</th><th>硬件</th><th>分值</th><th>标题</th><th>30秒运行</th></tr></thead>
     <tbody>${rows.map(t => {
-      const cmd = `conjecture-lab net pack --task ${t.task_id} --verdict SUPPORT`;
+      const cmd = `conjecture-lab net run --task ${t.task_id}`;
       return `<tr><td class="mono" style="font-size:11px">${esc(t.task_id)}</td>
+        <td class="mono" style="font-size:11px">${esc(t.meta_cluster||"-")}</td>
         <td><span class="pill ${t.status==='DISPUTED'?'bad':(t.status==='SUBMITTED'?'warn':'ok')}">${esc(t.status)}</span></td>
         <td class="mono">${esc(t.hardware)}</td><td class="mono"><b>${t.points}</b></td>
-        <td>${esc(t.title.slice(0,52))}</td>
+        <td>${esc(t.title.slice(0,48))}</td>
         <td><button class="sim-btn" onclick="navigator.clipboard?.writeText('${esc(cmd)}')">复制命令</button></td></tr>`;
     }).join("")}</tbody></table>` : '<div class="empty">无匹配微任务。</div>';
 }
@@ -871,6 +921,17 @@ renderNetTasks();
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
+
+// Apply initial URL hash (#tab=meta or #tab=map&id=22)
+(function applyHash() {
+  const h = (location.hash || "").replace(/^#/, "");
+  if (!h) return;
+  const params = new URLSearchParams(h);
+  const tab = params.get("tab");
+  const id = params.get("id");
+  if (tab) activateTab(tab, false);
+  if (id && nodeById[id]) { selected = nodeById[id]; renderInspector(selected); drawMap(); }
+})();
 </script>
 </body>
 </html>
