@@ -25,7 +25,7 @@ from ..db import LabDB
 from ..models import ConjectureRecord
 
 _TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,}")
-_ITALIC_RE = re.compile(r"\*([A-Z][a-z]{3,28}(?:\s+[a-z]{3,24})?)\*")
+_ITALIC_RE = re.compile(r"(?<!\*)\*([A-Z][a-z]{3,28}(?:\s+[a-z]{3,24})?)\*(?!\*)")
 
 _BOILERPLATE = {
     "some", "may", "use", "uses", "using", "the", "and", "for", "with", "from", "that", "this",
@@ -207,6 +207,7 @@ def build_resonance_graph(
     for f in feats:
         for e in f["entities"]:
             ent_df[e] += 1
+    max_ent_df = max(3, int(0.30 * n)) if n >= 20 else n
 
     raw_edges: list[dict[str, Any]] = []
     for i in range(n):
@@ -222,7 +223,10 @@ def build_resonance_graph(
                 continue
 
             cos = float(sim[i, j])
-            shared_ent = sorted(fi["entities"] & fj["entities"])
+            shared_ent = sorted(
+                (e for e in (fi["entities"] & fj["entities"]) if ent_df[e] <= max_ent_df),
+                key=lambda e: (ent_df[e], e),
+            )
             shared_acc = sorted(fi["accessions"] & fj["accessions"])
             bridges = _find_bridges(fi["tok_set"], fj["tok_set"])
 

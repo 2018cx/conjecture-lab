@@ -16,6 +16,12 @@ from .audit.bayesian import sagan_prior
 
 _BY_ORG_RE = re.compile(r"\bby\b\s*\*?\s*(?:the\s+)?([^.;\n]{3,80})", flags=re.IGNORECASE)
 _MD_STRIP_RE = re.compile(r"[*_`]+")
+_ORG_TRIM_RE = re.compile(
+    r"(?:,\s*(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|"
+    r"Dec(?:ember)?|\d{4})\b|\s+Test\s+under\s+way\b|\s*!\[|[:–—]\s).*",
+    flags=re.IGNORECASE,
+)
 
 
 def classify_outcome(outcome_md: str, is_cached: bool) -> tuple[str, str]:
@@ -26,7 +32,19 @@ def classify_outcome(outcome_md: str, is_cached: bool) -> tuple[str, str]:
     if not clean:
         return "UNCLAIMED", ""
     low = clean.lower()
-    if any(k in low for k in ("confirmed", "validated", "verified", "replicated", "supported in lab")):
+    if any(
+        k in low
+        for k in (
+            "experimentally supported",
+            "experimentally confirmed",
+            "experimentally validated",
+            "confirmed",
+            "validated",
+            "verified",
+            "replicated",
+            "supported in lab",
+        )
+    ):
         status = "CONFIRMED"
     elif any(k in low for k in ("refuted", "falsified", "disproved", "retracted", "artifact", "negative result")):
         status = "REFUTED"
@@ -35,7 +53,7 @@ def classify_outcome(outcome_md: str, is_cached: bool) -> tuple[str, str]:
     else:
         status = "CLAIMED"
     m = _BY_ORG_RE.search(clean)
-    org = m.group(1).strip().rstrip(" ,.*") if m else ""
+    org = _ORG_TRIM_RE.sub("", m.group(1)).strip().rstrip(" ,.*") if m else ""
     return status, org
 
 

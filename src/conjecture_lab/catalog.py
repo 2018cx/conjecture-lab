@@ -182,7 +182,33 @@ def extract_plain_text(obj: Any) -> str:
     return ""
 
 
-_ITALIC_TAXON = re.compile(r"\*([A-Z][a-z]{3,28}(?:\s+[a-z]{3,24})?)\*")
+_ITALIC_TAXON = re.compile(r"(?<!\*)\*([A-Z][a-z]{3,28}(?:\s+[a-z]{3,24})?)\*(?!\*)")
+_NON_TAXON_ITALICS = {
+    "background",
+    "being tested",
+    "caveat",
+    "caveats",
+    "claim",
+    "conclusion",
+    "data",
+    "evidence",
+    "experimentally supported",
+    "input",
+    "inputs",
+    "method",
+    "methods",
+    "note",
+    "notes",
+    "outcome",
+    "output",
+    "outputs",
+    "overview",
+    "result",
+    "results",
+    "status",
+    "summary",
+    "tested",
+}
 
 
 def extract_detail_metadata(detail: dict[str, Any] | None) -> dict[str, Any]:
@@ -202,10 +228,16 @@ def extract_detail_metadata(detail: dict[str, Any] | None) -> dict[str, Any]:
             related_ids.append(str(r))
         elif isinstance(r, dict) and r.get("id") is not None:
             related_ids.append(str(r["id"]))
-    full_md = "\n".join(str(b.get("markdown") or "") for b in blocks[:6])
+    full_md = "\n".join(
+        str(b.get("markdown") or "")
+        for b in blocks[:6]
+        if b.get("id") != "outcome" and b.get("label") != "outcome"
+    )
     taxa = []
     seen = set()
     for m in _ITALIC_TAXON.findall(full_md):
+        if m.lower() in _NON_TAXON_ITALICS:
+            continue
         if m not in seen:
             seen.add(m)
             taxa.append(m)

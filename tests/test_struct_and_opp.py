@@ -71,6 +71,19 @@ def test_opportunity_map_and_verified_blind_spot(tmp_path: Path):
         "CLAIMED",
         "University of Chicago",
     )
+    assert classify_outcome(
+        "**Experimentally supported** Tested by Anthropic, October–November 2026 Four homologs cut their predicted sites.",
+        True,
+    ) == ("CONFIRMED", "Anthropic")
+    assert classify_outcome(
+        "**Being tested** *by* Anthropic Test under way: whether the sponge and coral enzymes are active.",
+        True,
+    ) == ("CLAIMED", "Anthropic")
+    assert classify_outcome(
+        "**Being tested** *by* the Institute of Evolutionary Biology (IBE), Spain",
+        True,
+    ) == ("CLAIMED", "Institute of Evolutionary Biology (IBE), Spain")
+    assert classify_outcome("**Being tested**", True) == ("CLAIMED", "")
     assert classify_outcome("", True) == ("UNCLAIMED", "")
     assert classify_outcome("", False) == ("UNCACHED", "")
 
@@ -111,6 +124,23 @@ def test_opportunity_map_and_verified_blind_spot(tmp_path: Path):
         assert opp["entries"][0]["id"] == "10"  # unclaimed + 2 PRJNA + meta wins
         md, js = write_opportunity_outputs(opp, tmp_path / "opp")
         assert md.exists() and js.exists()
+
+
+def test_extract_detail_metadata_ignores_bold_headings_and_outcome():
+    from conjecture_lab.catalog import extract_detail_metadata
+
+    det = {
+        "body": {
+            "blocks": [
+                {"id": "outcome", "markdown": "**Being tested** *by* Anthropic; **Experimentally supported**"},
+                {"id": "m", "markdown": "**Data** **Inputs** **Method** **Outputs** found in *Escherichia coli* and *Euplotes*."},
+            ],
+            "related": [],
+        },
+        "files": [],
+    }
+    meta = extract_detail_metadata(det)
+    assert meta["taxa"] == ["Escherichia coli", "Euplotes"]
 
 
 def test_bayesian_penalizes_reverse_decoy_artifact():
