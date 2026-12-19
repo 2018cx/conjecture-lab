@@ -1,6 +1,9 @@
 name: Rebuild Ledger & Deploy Observatory
 
 on:
+  schedule:
+    # Rebuild Observatory 15 minutes after the daily 06:00 UTC opportunity-map sync
+    - cron: "15 6 * * *"
   push:
     branches: [main]
     paths:

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/banner.svg" alt="Conjecture Lab — LBD Research" width="100%" />
+</p>
+
 # Conjecture Lab
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)

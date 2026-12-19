@@ -1,0 +1,24 @@
+# Conjecture Lab (LBD Research)
+
+> Conjecture Lab is an open-source Python 3.11+ AI4Science workbench and GitHub-native distributed verification network for Anthropic's *Claude Conjectures* (270 candidate biological discoveries) and `VIA-align`. It runs fully offline with zero API keys, fits 8 GB VRAM laptops (exporting Boltz-2 / AlphaFold Server YAML/JSON bundles for cloud GPUs), and awards deterministic CRediT / ORCID authorship via Pull Requests.
+
+- Organization: https://github.com/LBD-Literature-Based-Discovery
+- Repository: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
+- Live Observatory (7-tab offline HTML5): https://lbd-literature-based-discovery.github.io/conjecture-lab/
+- License: Apache-2.0 (code), CC-BY-4.0 (receipts & benchmark data)
+
+## Key Capabilities
+- Cross-conjecture resonance graph & blind-spot filtering across 270 conjectures (TF-IDF rare terms, shared italic taxa, shared PRJNA/GCA accessions, complementary mechanistic bridges, Meta-Conjectures).
+- Polite concurrent `page.json` cache & Opportunity Map ranking unclaimed conjectures with independent BioProjects.
+- `VIA-align` geometrically continuous retro-backbone (N/C swap + planar carbonyl O reconstruction) and chiral-mirror (`x -> -x`) red-team structural decoy control.
+- 6-gate Bayesian dry-lab auditor with Sagan priors, likelihood ratios, and Expected Information Gain per Dollar (`EIG bits / USD`) falsification planner, plus EN/ZH PI cold-email & grant pitch generator.
+- 4-layer mini agentic discovery engine using Voss FFT non-triplet periodicity, zlib/LZMA normalized compression distance (NCD), Chargaff PR2 violation, red-team DNA decoys, and a 5-seat scientific tribunal.
+- GitHub-native consortium network: 1,620 micro-tasks (`T1_lit_audit`–`T6_ala_md`), SHA-256 receipt packer, anti-impersonation CI verifier, anti-farming scoring (`1.0x` initial / `0.8x` replication / `2.0x` accepted dispute), and automated `CONTRIBUTORS.md` / `CITATION.cff` generation.
+
+## Docs
+- [README (ZH)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/README.md)
+- [README (EN)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/README_EN.md)
+- [Consortium Charter](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CHARTER.md)
+- [Contributing](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CONTRIBUTING.md)
+- [Security Policy](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/SECURITY.md)
+- [Agent Skill](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/skills/conjecture-lab/SKILL.md)

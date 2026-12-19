@@ -1,0 +1,53 @@
+name: Daily Opportunity Map & Resonance Sync
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC to refresh lab claim statuses across all 270 conjectures
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: "Concurrent page.json fetches (1-8)"
+        default: "6"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-opportunity-map
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install conjecture-lab into isolated venv
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip install --python .venv/bin/python -e .
+      - name: Sync all 270 conjecture details & compute opportunity map
+        run: |
+          .venv/bin/conjecture-lab catalog sync
+          .venv/bin/conjecture-lab catalog sync-details --concurrency "${{ github.event.inputs.concurrency || '6' }}"
+          .venv/bin/conjecture-lab catalog opportunities
+          .venv/bin/conjecture-lab resonance --min-score 0.22 --top-edges 220
+          .venv/bin/conjecture-lab net init --steward liubendou
+          mkdir -p docs
+          cp data/runs/opportunity/OPPORTUNITY_MAP.md docs/OPPORTUNITY_MAP.md
+          cp data/runs/resonance/RESONANCE.md docs/RESONANCE.md
+      - name: Commit updated docs & registry if changed
+        run: |
+          git add docs/OPPORTUNITY_MAP.md docs/RESONANCE.md network/registry.jsonl network/ledger.json CONTRIBUTORS.md CITATION.cff
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(data): refresh 270-conjecture opportunity map & blind-spot resonance [skip ci]"
+            git push
+          else
+            echo "No changes detected."
+          fi

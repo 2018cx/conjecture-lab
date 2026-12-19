@@ -1,0 +1,47 @@
+<svg width="1200" height="196" viewBox="0 0 1200 196" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="196" rx="16" fill="#0E1117" stroke="#E2E8F0" stroke-opacity="0.12" stroke-width="1.2"/>
+
+  <!-- Card 1 -->
+  <g transform="translate(22, 22)">
+    <rect width="272" height="152" rx="12" fill="#141821" stroke="#CBD5E1" stroke-opacity="0.16"/>
+    <circle cx="24" cy="28" r="3.5" fill="#F8FAFC"/>
+    <text x="36" y="32" fill="#CBD5E1" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1">01 · AI4SCIENCE</text>
+    <text x="20" y="62" fill="#F4F4F5" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="600">LBD Research</text>
+    <text x="20" y="88" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">Bayesian dry-lab auditor, retro-</text>
+    <text x="20" y="106" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">backbone red-teaming &amp; 1,620 tasks.</text>
+    <text x="20" y="134" fill="#E2E8F0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">conjecture-lab</text>
+  </g>
+
+  <!-- Card 2 -->
+  <g transform="translate(316, 22)">
+    <rect width="272" height="152" rx="12" fill="#141821" stroke="#CBD5E1" stroke-opacity="0.16"/>
+    <circle cx="24" cy="28" r="3.5" fill="#CBD5E1"/>
+    <text x="36" y="32" fill="#CBD5E1" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1">02 · LOCAL AI &amp; RSI</text>
+    <text x="20" y="62" fill="#F4F4F5" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="600">Distillation &amp; GGUF</text>
+    <text x="20" y="88" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">Sub-$2 multi-agent LoRA distillation</text>
+    <text x="20" y="106" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">&amp; offline 4B desktop companion.</text>
+    <text x="20" y="134" fill="#E2E8F0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">harness-distill · companion</text>
+  </g>
+
+  <!-- Card 3 -->
+  <g transform="translate(610, 22)">
+    <rect width="272" height="152" rx="12" fill="#141821" stroke="#CBD5E1" stroke-opacity="0.16"/>
+    <circle cx="24" cy="28" r="3.5" fill="#94A3B8"/>
+    <text x="36" y="32" fill="#CBD5E1" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1">03 · MCP &amp; AGENTS</text>
+    <text x="20" y="62" fill="#F4F4F5" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="600">Developer Tooling</text>
+    <text x="20" y="88" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">Unrooted Android MCP loops, 24-pt</text>
+    <text x="20" y="106" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">audits &amp; Rust/CLI agent harnesses.</text>
+    <text x="20" y="134" fill="#E2E8F0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">aibridge · liubendou-agent</text>
+  </g>
+
+  <!-- Card 4 -->
+  <g transform="translate(904, 22)">
+    <rect width="274" height="152" rx="12" fill="#141821" stroke="#CBD5E1" stroke-opacity="0.16"/>
+    <circle cx="24" cy="28" r="3.5" fill="#64748B"/>
+    <text x="36" y="32" fill="#CBD5E1" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1">04 · SYSTEMS &amp; APPS</text>
+    <text x="20" y="62" fill="#F4F4F5" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="600">OS, Browser &amp; Games</text>
+    <text x="20" y="88" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">Android hardening, native macOS</text>
+    <text x="20" y="106" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12.5">WebKit isolation &amp; Godot co-op AI.</text>
+    <text x="20" y="134" fill="#E2E8F0" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">LiubendouOS · browser · game</text>
+  </g>
+</svg>

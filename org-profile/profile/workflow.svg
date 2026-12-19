@@ -1,0 +1,45 @@
+<svg width="1120" height="170" viewBox="0 0 1120 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1120" height="170" rx="14" fill="#080E1B" stroke="#94A3B8" stroke-opacity="0.18"/>
+
+  <!-- Step 1 -->
+  <g transform="translate(24, 24)">
+    <rect width="236" height="122" rx="12" fill="#0E172A" stroke="#38BDF8" stroke-opacity="0.4"/>
+    <text x="18" y="28" fill="#38BDF8" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">01 · PICK TASK</text>
+    <text x="18" y="54" fill="#F1F5F9" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="600">Match Your Hardware</text>
+    <text x="18" y="78" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">CPU / 8 GB / 24 GB+ GPU</text>
+    <text x="18" y="102" fill="#7DD3FC" font-family="ui-monospace, Menlo, monospace" font-size="11">net next --track META-02</text>
+  </g>
+
+  <path d="M268 85 H298 M290 77 L298 85 L290 93" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 2 -->
+  <g transform="translate(304, 24)">
+    <rect width="236" height="122" rx="12" fill="#0E172A" stroke="#34D399" stroke-opacity="0.4"/>
+    <text x="18" y="28" fill="#34D399" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">02 · RUN &amp; HASH</text>
+    <text x="18" y="54" fill="#F1F5F9" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="600">10–20 Min Audit</text>
+    <text x="18" y="78" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Generates &lt;20 KB SHA-256</text>
+    <text x="18" y="102" fill="#6EE7B7" font-family="ui-monospace, Menlo, monospace" font-size="11">net run --task &lt;id&gt;</text>
+  </g>
+
+  <path d="M548 85 H578 M570 77 L578 85 L570 93" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 3 -->
+  <g transform="translate(584, 24)">
+    <rect width="236" height="122" rx="12" fill="#0E172A" stroke="#A78BFA" stroke-opacity="0.4"/>
+    <text x="18" y="28" fill="#A78BFA" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">03 · CI VERIFY</text>
+    <text x="18" y="54" fill="#F1F5F9" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="600">Zero-Trust PR Check</text>
+    <text x="18" y="78" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">Schema · Author · Tolerance</text>
+    <text x="18" y="102" fill="#C4B5FD" font-family="ui-monospace, Menlo, monospace" font-size="11">1.0× | 0.8× rep | 2.0× dispute</text>
+  </g>
+
+  <path d="M828 85 H858 M850 77 L858 85 L850 93" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Step 4 -->
+  <g transform="translate(864, 24)">
+    <rect width="232" height="122" rx="12" fill="#0E172A" stroke="#FBBF24" stroke-opacity="0.45"/>
+    <text x="18" y="28" fill="#FBBF24" font-family="ui-monospace, Menlo, monospace" font-size="11" font-weight="700">04 · AUTO CREDIT</text>
+    <text x="18" y="54" fill="#F1F5F9" font-family="Inter, Segoe UI, sans-serif" font-size="16" font-weight="600">Permanent Authorship</text>
+    <text x="18" y="78" fill="#94A3B8" font-family="Inter, Segoe UI, sans-serif" font-size="12">CITATION.cff + Org Invite</text>
+    <text x="18" y="102" fill="#FDE68A" font-family="ui-monospace, Menlo, monospace" font-size="11">4-Tier Co-Author Ladder</text>
+  </g>
+</svg>
