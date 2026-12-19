@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "task_id": "conj_230__T3_dnds_phylo",
+  "conjecture_id": "230",
+  "task_type": "T3_dnds_phylo",
+  "contributor": "liubendou",
+  "display_name": "liubendou",
+  "orcid": "",
+  "affiliation": "",
+  "credit_roles": [
+    "Formal analysis",
+    "Validation"
+  ],
+  "kind": "initial",
+  "verdict": "INCONCLUSIVE",
+  "metrics": {
+    "independent_projects": 0
+  },
+  "tool_versions": {
+    "conjecture_lab": "0.4.0"
+  },
+  "parameters": {},
+  "hardware_used": "",
+  "artifacts": [],
+  "notes": "Auto-run gate G3 (SKIP): 未提供独立 BioProject 列表或同源编码序列对（dN/dS）。",
+  "disputes_contributor": "",
+  "dispute_accepted": false,
+  "license": "CC-BY-4.0",
+  "created_at": "2026-12-19T02:51:04+00:00"
+}

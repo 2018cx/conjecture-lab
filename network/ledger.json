@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T16:24:15+00:00",
+  "updated_at": "2026-12-19T02:52:38+00:00",
   "repo": "LBD-Literature-Based-Discovery/conjecture-lab",
   "consortium": "The LBD Conjecture-Lab Consortium",
   "stats": {
     "total_tasks": 1620,
-    "open": 1620,
-    "submitted": 0,
+    "open": 1615,
+    "submitted": 5,
     "verified": 0,
     "disputed": 0,
-    "total_receipts": 0,
+    "total_receipts": 5,
     "total_contributors": 1,
     "coauthors_count": 1,
     "completion_pct": 0.0,
@@ -29,7 +29,7 @@
       "T3_dnds_phylo": {
         "total": 270,
         "verified": 0,
-        "submitted": 0,
+        "submitted": 5,
         "disputed": 0
       },
       "T4_boltz2_fold": {
@@ -53,16 +53,16 @@
     },
     "by_track": {
       "META-01": {
-        "total": 30,
+        "total": 48,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-02": {
-        "total": 30,
+        "total": 36,
         "verified": 0,
-        "submitted": 0,
+        "submitted": 1,
         "disputed": 0,
         "completion_pct": 0.0
       },
@@ -74,14 +74,14 @@
         "completion_pct": 0.0
       },
       "META-04": {
-        "total": 24,
+        "total": 54,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-05": {
-        "total": 24,
+        "total": 36,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
@@ -90,7 +90,7 @@
       "META-06": {
         "total": 30,
         "verified": 0,
-        "submitted": 0,
+        "submitted": 4,
         "disputed": 0,
         "completion_pct": 0.0
       },
@@ -102,35 +102,35 @@
         "completion_pct": 0.0
       },
       "META-08": {
-        "total": 24,
+        "total": 60,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-09": {
-        "total": 30,
+        "total": 42,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-10": {
-        "total": 24,
+        "total": 42,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-11": {
-        "total": 18,
+        "total": 36,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-12": {
-        "total": 18,
+        "total": 60,
         "verified": 0,
         "submitted": 0,
         "disputed": 0,
@@ -144,23 +144,70 @@
       "display_name": "liubendou",
       "orcid": "",
       "affiliation": "",
-      "points": 0.0,
+      "points": 75.0,
       "tier": "Tier 4 · Steward",
       "tier_rank": 4,
-      "tasks_total": 0,
-      "initial_count": 0,
+      "tasks_total": 5,
+      "initial_count": 5,
       "replication_count": 0,
       "dispute_won_count": 0,
       "full_conjectures_completed": 0,
       "credit_roles": [
         "Conceptualization",
+        "Formal analysis",
         "Project administration",
-        "Software"
+        "Software",
+        "Validation"
       ],
-      "sections": [],
-      "conjecture_count": 0
+      "sections": [
+        "gene-editors",
+        "genetic-codes",
+        "splicing"
+      ],
+      "conjecture_count": 5
     }
   ],
   "open_disputes": [],
-  "recent_events": []
+  "recent_events": [
+    {
+      "created_at": "2026-12-19T02:51:05+00:00",
+      "task_id": "conj_246__T3_dnds_phylo",
+      "contributor": "liubendou",
+      "award_kind": "initial",
+      "verdict": "INCONCLUSIVE",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-19T02:51:04+00:00",
+      "task_id": "conj_58__T3_dnds_phylo",
+      "contributor": "liubendou",
+      "award_kind": "initial",
+      "verdict": "INCONCLUSIVE",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-19T02:51:04+00:00",
+      "task_id": "conj_230__T3_dnds_phylo",
+      "contributor": "liubendou",
+      "award_kind": "initial",
+      "verdict": "INCONCLUSIVE",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-19T02:51:03+00:00",
+      "task_id": "conj_284__T3_dnds_phylo",
+      "contributor": "liubendou",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-19T02:51:03+00:00",
+      "task_id": "conj_288__T3_dnds_phylo",
+      "contributor": "liubendou",
+      "award_kind": "initial",
+      "verdict": "INCONCLUSIVE",
+      "points": 15.0
+    }
+  ]
 }
