@@ -1,0 +1,24 @@
+{
+  "name": "Conjecture Lab (AI4Science + MCP)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "ms-toolsai.jupyter"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.venv/bin/python"
+      }
+    }
+  },
+  "postCreateCommand": "pip install --upgrade pip uv && uv venv .venv && uv pip install --python .venv/bin/python -e \".[dev]\" && .venv/bin/conjecture-lab doctor && .venv/bin/conjecture-lab net status",
+  "remoteUser": "vscode"
+}

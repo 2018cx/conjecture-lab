@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "conjecture_lab_version": "0.4.0",
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-7.2.15+kali-amd64-x86_64-with-glibc2.43",
+    "cpu_only": true
+  },
+  "voss_fft_signal": {
+    "alien_8bp": {
+      "file": "data/samples/sample_alien_8bp.fasta",
+      "sequence_id": "demo_alien_8bp_codon",
+      "length_bp": 2400,
+      "dominant_period_bp": 2,
+      "dominant_snr": 138.797,
+      "snr_3bp": 1.075,
+      "snr_8bp": 98.888,
+      "period_snr": {
+        "2": 138.797,
+        "3": 1.075,
+        "4": 110.476,
+        "5": 1.019,
+        "6": 0.759,
+        "7": 0.784,
+        "8": 98.888,
+        "9": 1.275,
+        "10": 1.592,
+        "12": 0.986,
+        "16": 0.768
+      },
+      "best_non3_period_bp": 2,
+      "best_non3_snr": 138.797,
+      "non3_to_3_ratio": 129.113,
+      "lzma_ratio": 0.3162,
+      "pr2_bias": 0.0462,
+      "cgr_occupancy": 0.9609,
+      "flags": [
+        "non_triplet_period_peak (period=2bp, SNR=138.797, vs 3bp SNR=1.075)"
+      ],
+      "runtime_ms": 8.03
+    },
+    "phage": {
+      "file": "data/samples/sample_phage.fasta",
+      "sequence_id": "demo_phage_genome",
+      "length_bp": 16000,
+      "dominant_period_bp": 2,
+      "dominant_snr": 4.894,
+      "snr_3bp": 0.655,
+      "snr_8bp": 2.369,
+      "period_snr": {
+        "2": 4.894,
+        "3": 0.655,
+        "4": 3.817,
+        "5": 0.748,
+        "6": 0.668,
+        "7": 2.096,
+        "8": 2.369,
+        "9": 1.019,
+        "10": 1.021,
+        "12": 0.729,
+        "16": 1.584
+      },
+      "best_non3_period_bp": 2,
+      "best_non3_snr": 4.894,
+      "non3_to_3_ratio": 4.894,
+      "lzma_ratio": 0.3001,
+      "pr2_bias": 0.0365,
+      "cgr_occupancy": 1.0,
+      "flags": [],
+      "runtime_ms": 26.72
+    },
+    "contrast": {
+      "alien_vs_phage_8bp_snr_ratio": 41.74,
+      "alien_8bp_vs_3bp_snr_ratio": 91.99,
+      "alien_triggers_non_triplet_flag": true,
+      "phage_triggers_flag": false,
+      "harmonic_note": "An 8-bp periodic repeat produces strong FFT harmonics at divisors (2 bp, 4 bp, 8 bp); report period_snr[8] alongside dominant_period."
+    }
+  },
+  "retro_backbone_decoy": {
+    "decoy_generator": {
+      "source_structure": "vendor/via-align/example/1mbo.cif",
+      "n_residues": 153,
+      "reversed_count": 153,
+      "mirror_count": 153,
+      "original_peptide_bond_mean_A": 1.3281,
+      "original_peptide_bond_max_A": 1.3835,
+      "reversed_peptide_bond_mean_A": 1.3281,
+      "reversed_peptide_bond_max_A": 1.3835,
+      "mirror_peptide_bond_mean_A": 1.3281,
+      "mirror_peptide_bond_max_A": 1.3835,
+      "max_ca_trace_error_A": 0.0,
+      "max_nc_swap_error_A": 0.0,
+      "max_bfactor_delta": 0.0,
+      "max_mirror_x_error_A": 0.0,
+      "reversed_runtime_ms": 34.68,
+      "mirror_runtime_ms": 36.1
+    },
+    "cached_via_align_control": {
+      "file": "data/runs/struct_redteam/srd_20261218_210620/redteam_summary.tsv",
+      "query": "1mbo_A",
+      "target": "1ash_A",
+      "z_fwd": 17.45,
+      "z_rev_pair": -0.32,
+      "z_mir_pair": 0.27,
+      "delta_z_pair": 17.77,
+      "identity_pct": 15.1,
+      "rmsd_A": 2.0,
+      "aligned_residues": 139,
+      "coverage_pct": 90.8,
+      "verdict": "GENUINE_FOLD_PREFERENCE"
+    }
+  },
+  "resonance_graph": {
+    "source": "live_duckdb",
+    "runtime_ms": 420.96,
+    "n_nodes": 270,
+    "n_cached_details": 270,
+    "n_total_candidate_edges": 4475,
+    "n_edges_kept": 220,
+    "n_cross_section_edges": 157,
+    "cross_section_pct": 71.4,
+    "n_blind_spot_edges": 120,
+    "n_verified_blind_spot_edges": 120,
+    "blind_spot_pct": 54.5,
+    "n_shared_accession_edges": 90,
+    "n_meta_conjectures": 12,
+    "highlighted_meta_clusters": {
+      "META-01": {
+        "member_ids": [
+          "90",
+          "98",
+          "255",
+          "216",
+          "78"
+        ],
+        "sections": [
+          "gene-editors",
+          "genetic-codes",
+          "genome-rearrangement",
+          "mobile-dna"
+        ],
+        "anchors": [
+          "crispr"
+        ]
+      },
+      "META-02": {
+        "member_ids": [
+          "220",
+          "304",
+          "300",
+          "25",
+          "18"
+        ],
+        "sections": [
+          "animals-and-humans",
+          "gene-editors",
+          "mobile-dna",
+          "splicing"
+        ],
+        "anchors": []
+      },
+      "META-03": {
+        "member_ids": [
+          "122",
+          "257",
+          "271",
+          "296",
+          "33"
+        ],
+        "sections": [
+          "animals-and-humans",
+          "gene-editors",
+          "genome-rearrangement",
+          "mobile-dna",
+          "splicing"
+        ],
+        "anchors": [
+          "coral",
+          "nematostella"
+        ]
+      },
+      "META-06": {
+        "member_ids": [
+          "230",
+          "288",
+          "284",
+          "58",
+          "150"
+        ],
+        "sections": [
+          "gene-editors",
+          "splicing"
+        ],
+        "anchors": [
+          "crispr",
+          "trna",
+          "pyrobaculum",
+          "fanzor"
+        ]
+      }
+    }
+  },
+  "mcp_tool_latency": {
+    "get_network_status": {
+      "runs": 5,
+      "mean_ms": 16.94,
+      "min_ms": 7.09,
+      "max_ms": 53.8,
+      "payload_bytes": 2674
+    },
+    "list_open_tasks": {
+      "runs": 5,
+      "mean_ms": 8.94,
+      "min_ms": 8.41,
+      "max_ms": 9.52,
+      "payload_bytes": 7516
+    },
+    "get_conjecture": {
+      "runs": 5,
+      "mean_ms": 39.77,
+      "min_ms": 28.82,
+      "max_ms": 64.4,
+      "payload_bytes": 4674
+    },
+    "get_opportunity_map": {
+      "runs": 5,
+      "mean_ms": 0.8,
+      "min_ms": 0.77,
+      "max_ms": 0.88,
+      "payload_bytes": 10790
+    },
+    "search_resonance": {
+      "runs": 5,
+      "mean_ms": 1.2,
+      "min_ms": 1.12,
+      "max_ms": 1.31,
+      "payload_bytes": 30912
+    },
+    "run_offline_audit": {
+      "runs": 5,
+      "mean_ms": 1.23,
+      "min_ms": 1.08,
+      "max_ms": 1.78,
+      "payload_bytes": 3551
+    },
+    "analyze_signal": {
+      "runs": 5,
+      "mean_ms": 1.68,
+      "min_ms": 1.64,
+      "max_ms": 1.8,
+      "payload_bytes": 805
+    }
+  }
+}

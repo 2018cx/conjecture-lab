@@ -6,14 +6,16 @@ build-backend = "hatchling.build"
 name = "conjecture-lab"
 version = "0.4.0"
 description = "Personal AI4Science workbench: Bayesian dry-lab auditing, VIA-align reverse-backbone red-teaming, FFT/NCD anomaly discovery, and an offline interactive observatory for Claude Conjectures."
-readme = "README_EN.md"
+readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 authors = [{ name = "liubendou" }]
 keywords = [
-  "bioinformatics",
+  "mcp",
   "ai4science",
+  "bioinformatics",
   "claude-conjectures",
+  "crowdsourced-science",
   "via-align",
   "structural-biology",
   "bayesian-inference",
@@ -27,7 +29,9 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
   "httpx[socks]>=0.27",
@@ -50,7 +54,9 @@ dev = ["pytest>=8.0"]
 [project.urls]
 Homepage = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab"
 Repository = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab"
+Observatory = "https://lbd-literature-based-discovery.github.io/conjecture-lab/"
 Issues = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/issues"
+Charter = "https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CHARTER.md"
 
 [project.scripts]
 conjecture-lab = "conjecture_lab.cli:app"

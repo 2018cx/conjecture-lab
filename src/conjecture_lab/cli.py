@@ -12,6 +12,7 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from . import __version__
 from .audit.pipeline import run_audit
 from .audit.pitch import write_grant_pitch
 from .audit.reporter import write_audit_markdown
@@ -22,6 +23,15 @@ from .discovery.calibrate import run_calibration
 from .discovery.resonance import build_resonance_graph, write_resonance_outputs
 from .discovery.runner import run_discovery
 from .llm import LLMRouter, make_run_id
+from .mcp_server import (
+    MCP_PROTOCOL_VERSION,
+    TOOL_DEFINITIONS,
+    _pick_tasks_compat,
+    run_stdio_server,
+    tool_analyze_signal,
+    tool_get_network_status,
+    tool_list_open_tasks,
+)
 from .models import AuditInput, LeadStatus
 from .network.ledger import rebuild_ledger
 from .network.pack import detect_github_user, pack_receipt, submit_receipt_pr
@@ -54,6 +64,112 @@ app.add_typer(net_app, name="net")
 app.add_typer(org_app, name="org")
 
 console = Console()
+
+
+@app.command()
+def mcp(
+    list_tools: bool = typer.Option(False, "--list-tools", help="以 JSON 打印 MCP 工具目录后退出"),
+) -> None:
+    """启动零依赖 stdio MCP Server（JSON-RPC 2.0），供 Claude Code / Cursor / Antigravity / Codex 调用。"""
+    cfg = load_config()
+    if list_tools:
+        payload = {
+            "protocolVersion": MCP_PROTOCOL_VERSION,
+            "serverInfo": {"name": "conjecture-lab", "version": __version__},
+            "tool_count": len(TOOL_DEFINITIONS),
+            "tools": TOOL_DEFINITIONS,
+        }
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+    run_stdio_server(cfg)
+
+
+@app.command()
+def quickstart(
+    json_out: bool = typer.Option(False, "--json", help="输出纯 JSON 供脚本或 AI Agent 消费"),
+) -> None:
+    """30 秒离线起手式：检查核心就绪、运行 8bp FFT 演示、推荐前 3 个数据就绪的 CPU 微任务与 MCP 配置。"""
+    cfg = load_config()
+    va = via_align_status(cfg.paths.via_align_bin)
+    conj_cnt = 0
+    if cfg.paths.db.exists():
+        try:
+            with LabDB(cfg.paths.db) as db:
+                conj_cnt = db.count_conjectures()
+        except Exception:
+            conj_cnt = 0
+    net_status = tool_get_network_status(cfg, {})
+    signal_demo = tool_analyze_signal(cfg, {"sample": "alien_8bp"})
+    ready_tasks = tool_list_open_tasks(
+        cfg,
+        {"hardware": "cpu", "task_type": "T3_dnds_phylo", "limit": 3, "ready_only": True},
+    )["tasks"]
+    if not ready_tasks:
+        ready_tasks = tool_list_open_tasks(cfg, {"hardware": "cpu", "limit": 3, "ready_only": True})["tasks"]
+
+    mcp_snippet = {
+        "mcpServers": {
+            "conjecture-lab": {
+                "command": "conjecture-lab",
+                "args": ["mcp"],
+            }
+        }
+    }
+    payload = {
+        "version": __version__,
+        "readiness": {
+            "project_root": str(cfg.root),
+            "duckdb_exists": cfg.paths.db.exists(),
+            "conjectures_cached": conj_cnt,
+            "total_tasks": net_status["stats"]["total_tasks"],
+            "ready_cpu_t3_count": net_status["ready_cpu_t3_count"],
+            "via_align_ready": bool(va.get("ready")),
+        },
+        "signal_demo": signal_demo,
+        "recommended_cpu_tasks": ready_tasks,
+        "mcp_config": mcp_snippet,
+        "next_commands": [
+            "conjecture-lab net status",
+            "conjecture-lab net next --hardware cpu --ready-only",
+            "conjecture-lab mcp --list-tools",
+        ]
+        + ([ready_tasks[0]["commands"]["run"]] if ready_tasks else []),
+    }
+    if json_out:
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+
+    fft = signal_demo["fft"]
+    console.print(f"[bold green]Conjecture Lab v{__version__} Quickstart[/bold green] (offline, zero-GPU)")
+    console.print(
+        f"  就绪状态: DuckDB 猜想={conj_cnt} | 微任务={net_status['stats']['total_tasks']} | "
+        f"数据就绪 CPU T3={net_status['ready_cpu_t3_count']} | "
+        f"VIA-align={'OK' if va.get('ready') else 'OPTIONAL'}"
+    )
+    psnr = fft.get("period_snr") or {}
+    console.print(
+        f"  8bp 信号演示 ({signal_demo['sequence_id']}, {signal_demo['length_bp']} bp): "
+        f"8bp SNR={psnr.get(8, psnr.get('8', 0.0))}, 主导谐波={fft.get('dominant_period')}bp (SNR={fft.get('dominant_snr')}), "
+        f"3bp SNR={fft.get('snr_3bp')}, LZMA={signal_demo['lzma_ratio']}",
+        markup=False,
+    )
+    table = Table(title="Top 3 Data-Ready CPU Micro-Tasks")
+    for col in ("Task ID", "Track", "Status", "BP/SRR", "Pts", "Title"):
+        table.add_column(col)
+    for t in ready_tasks:
+        table.add_row(
+            t["task_id"],
+            t["meta_cluster"] or "-",
+            t["status"],
+            f"{t['bioproject_count']}/{t['srr_count']}",
+            str(t["points"]),
+            t["title"][:44],
+        )
+    console.print(table)
+    if ready_tasks:
+        console.print(f"\n[cyan]立即开跑[/cyan]: {escape(ready_tasks[0]['commands']['run'])}")
+    console.print("\n[cyan]MCP 配置片段 (Claude Code / Cursor / Antigravity / Codex)[/cyan]:")
+    console.print(json.dumps(mcp_snippet, indent=2), markup=False)
 
 
 @app.command()
@@ -214,10 +330,11 @@ def struct_redteam(
 
 @app.command()
 def resonance(
-    top_edges: int = typer.Option(180, help="保留的最强共振边数"),
+    top_edges: int = typer.Option(220, help="保留的最强共振边数"),
     min_score: float = typer.Option(0.22, help="最小惊喜分阈值"),
     cross_only: bool = typer.Option(False, help="仅保留跨分区边"),
     blind_only: bool = typer.Option(False, help="仅保留官方未在 related 中列出的盲区边"),
+    json_out: bool = typer.Option(False, "--json", help="输出纯 JSON 供脚本或 AI Agent 消费"),
 ) -> None:
     """在全量 270 条猜想上挖掘跨分区「隐秘共振」与「隐藏拼图（Meta-Conjectures）」。"""
     cfg = load_config()
@@ -231,14 +348,30 @@ def resonance(
             blind_spot_only=blind_only,
         )
     out_dir = cfg.paths.runs_dir / "resonance"
-    md_path, json_path = write_resonance_outputs(graph, out_dir)
+    md_path: Path | None = None
+    json_path: Path | None = None
+    if not (cross_only or blind_only):
+        md_path, json_path = write_resonance_outputs(graph, out_dir)
+    if json_out:
+        payload = {
+            "stats": graph["stats"],
+            "report_md": str(md_path) if md_path else None,
+            "report_json": str(json_path) if json_path else None,
+            "meta_conjectures": graph["meta_conjectures"],
+            "edges": graph["edges"],
+        }
+        typer.echo(json.dumps(payload, ensure_ascii=False, indent=2))
+        return
     st = graph["stats"]
     console.print(
         f"[bold green]共振图谱生成完成[/bold green]：节点 {st['n_nodes']} | "
         f"强边 {st['n_edges_kept']}（跨分区 {st['n_cross_section_edges']}，盲区 {st['n_blind_spot_edges']}）| "
         f"Meta-Conjectures {st['n_meta_conjectures']}"
     )
-    console.print(f"报告：{escape(str(md_path))}")
+    if md_path:
+        console.print(f"报告：{escape(str(md_path))}")
+    else:
+        console.print("[dim]提示：带 --cross-only / --blind-only 过滤时未覆盖全量 resonance.json 缓存。[/dim]")
     for mc in graph["meta_conjectures"][:5]:
         ids = ", ".join(f"#{x}" for x in mc["member_ids"])
         console.print(f"  - {mc['meta_id']} [{ids}] ({' × '.join(mc['sections'])}) 锚点={mc['anchors']}", markup=False)
@@ -292,28 +425,43 @@ def catalog_sync_details(
 
 @catalog_app.command("opportunities")
 def catalog_opportunities(
-    status: Optional[str] = typer.Option(None, help="过滤状态：UNCLAIMED / CLAIMED / UNCACHED"),
+    status: Optional[str] = typer.Option(None, help="过滤状态：UNCLAIMED / CLAIMED / CONFIRMED / UNCACHED"),
     section: Optional[str] = typer.Option(None, help="按分区过滤"),
     limit: int = typer.Option(25, help="终端显示条数"),
+    json_out: bool = typer.Option(False, "--json", help="输出纯 JSON 供脚本或 AI Agent 消费"),
 ) -> None:
     """生成「已认领机构 vs 无人区黄金靶子」机会地图。"""
     cfg = load_config()
     with LabDB(cfg.paths.db) as db:
-        graph = build_resonance_graph(cfg, db, top_edges=180, min_score=0.22)
+        graph = build_resonance_graph(cfg, db, top_edges=220, min_score=0.22)
         meta_ids = {mid for mc in graph["meta_conjectures"] for mid in mc["member_ids"]}
         opp = build_opportunity_map(cfg, db, meta_member_ids=meta_ids)
     md, js = write_opportunity_outputs(opp, cfg.paths.runs_dir / "opportunity")
     st = opp["stats"]
-    console.print(
-        f"[bold green]机会地图已生成[/bold green]：已缓存 {st['cached']}/{st['total']} | "
-        f"无人区 {st['unclaimed']} | 已认领 {st['claimed']} | 报告：{escape(str(md))}"
-    )
     rows = [
         e
         for e in opp["entries"]
         if (not status or e["outcome_status"] == status.upper())
         and (not section or e["section"].lower() == section.lower())
     ][:limit]
+    if json_out:
+        typer.echo(
+            json.dumps(
+                {
+                    "stats": st,
+                    "report_md": str(md),
+                    "report_json": str(js),
+                    "entries": rows,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    console.print(
+        f"[bold green]机会地图已生成[/bold green]：已缓存 {st['cached']}/{st['total']} | "
+        f"无人区 {st['unclaimed']} | 已认领 {st['claimed']} | 报告：{escape(str(md))}"
+    )
     table = Table(title=f"Opportunity Map ({len(rows)} shown)")
     for col in ("Score", "ID", "Status", "Section", "PRJ/SRR", "Title"):
         table.add_column(col)
@@ -578,6 +726,51 @@ def net_init(
     )
 
 
+@net_app.command("status")
+def net_status(
+    json_out: bool = typer.Option(False, "--json", help="输出纯 JSON 供脚本或 AI Agent 消费"),
+) -> None:
+    """查看协作网络账本进度、硬件可用任务数与活跃 META Track 概览。"""
+    cfg = load_config()
+    data = tool_get_network_status(cfg, {})
+    if json_out:
+        typer.echo(json.dumps(data, ensure_ascii=False, indent=2))
+        return
+    st = data["stats"]
+    hw = data["open_by_hardware"]
+    console.print(
+        f"[bold green]Conjecture Lab Network Status[/bold green] ({escape(data['repo'])})"
+    )
+    console.print(
+        f"  总任务={st['total_tasks']} | OPEN={st['open']} | SUBMITTED={st['submitted']} | "
+        f"VERIFIED={st['verified']} | DISPUTED={st['disputed']} | 回执={st['total_receipts']} | "
+        f"贡献者={st['total_contributors']} ({st['completion_pct']}%)"
+    )
+    console.print(
+        f"  可领任务 (按硬件): cpu={hw.get('cpu', 0)} | gpu_8gb={hw.get('gpu_8gb', 0)} | "
+        f"gpu_24gb={hw.get('gpu_24gb', 0)} | 数据就绪 CPU T3={data['ready_cpu_t3_count']}"
+    )
+    tracks = data.get("by_track") or {}
+    if tracks:
+        active = sorted(
+            tracks.items(),
+            key=lambda kv: (kv[1].get("verified", 0) + kv[1].get("submitted", 0), kv[1].get("total", 0)),
+            reverse=True,
+        )[:6]
+        t_table = Table(title="Top Active META Tracks")
+        for col in ("Track", "Total", "Submitted", "Verified", "Disputed"):
+            t_table.add_column(col)
+        for tid, info in active:
+            t_table.add_row(
+                tid,
+                str(info.get("total", 0)),
+                str(info.get("submitted", 0)),
+                str(info.get("verified", 0)),
+                str(info.get("disputed", 0)),
+            )
+        console.print(t_table)
+
+
 @net_app.command("next")
 def net_next(
     hardware: str = typer.Option("cpu", "--hardware", "--gpu", help="你的硬件上限：cpu | gpu_8gb | gpu_24gb"),
@@ -587,6 +780,8 @@ def net_next(
     mode: str = typer.Option("any", help="any | open（首发） | replicate（复现） | dispute（仲裁）"),
     user: Optional[str] = typer.Option(None, help="排除自己已提交过的任务"),
     limit: int = typer.Option(12, help="返回条数"),
+    ready_only: bool = typer.Option(False, "--ready-only", help="优先筛选已有充足缓存数据的任务（如 T3 至少 2 个 BioProject）"),
+    json_out: bool = typer.Option(False, "--json", help="输出纯 JSON 供脚本或 AI Agent 消费"),
 ) -> None:
     """按硬件能力、META Track 与 bits/$ 优先级挑出最值得做的开放微任务。"""
     cfg = load_config()
@@ -597,16 +792,51 @@ def net_next(
     hw_norm = {"cpu": "cpu", "8gb": "gpu_8gb", "gpu_8gb": "gpu_8gb", "24gb": "gpu_24gb", "gpu_24gb": "gpu_24gb"}.get(
         hardware.lower(), "cpu"
     )
-    picks = pick_next_tasks(
-        tasks,
-        hardware=hw_norm,  # type: ignore[arg-type]
-        task_type=task_type,  # type: ignore[arg-type]
-        section=section,
-        track=track,
-        mode=mode,
-        exclude_user=user,
-        limit=limit,
-    )
+    if mode != "any" or section or user:
+        picks = pick_next_tasks(
+            tasks,
+            hardware=hw_norm,  # type: ignore[arg-type]
+            task_type=task_type,  # type: ignore[arg-type]
+            section=section,
+            track=track,
+            mode=mode,
+            exclude_user=user,
+            limit=limit,
+            ready_only=ready_only,
+            opportunity_map_path=cfg.paths.runs_dir / "opportunity" / "opportunity_map.json",
+        )
+    else:
+        picks = _pick_tasks_compat(
+            tasks,
+            hardware=hw_norm,  # type: ignore[arg-type]
+            task_type=task_type,  # type: ignore[arg-type]
+            track=track,
+            limit=limit,
+            ready_only=ready_only,
+            opp_map_path=cfg.paths.runs_dir / "opportunity" / "opportunity_map.json",
+        )
+    if json_out:
+        typer.echo(
+            json.dumps(
+                {
+                    "hardware": hw_norm,
+                    "mode": mode,
+                    "ready_only": ready_only,
+                    "count": len(picks),
+                    "tasks": [
+                        {
+                            **t.model_dump(),
+                            "hint": TASK_SPECS[t.task_type]["hint"],
+                            "run_command": f"conjecture-lab net run --task {t.task_id}",
+                        }
+                        for t in picks
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
     table = Table(title=f"Recommended Micro-Tasks (hw≤{hw_norm}, mode={mode}, {len(picks)} shown)")
     for col in ("Task ID", "Track", "Status", "HW", "Min", "Pts", "Prio", "Title"):
         table.add_column(col)
@@ -666,6 +896,11 @@ def net_run(
         console.print(f"[yellow]{escape(res['message'])}[/yellow]")
         for cj in res.get("cloud_jobs") or []:
             console.print(f"  - {cj}", markup=False)
+        return
+    if res["mode"] == "needs_input":
+        console.print(f"[yellow]需要补充输入（未生成空回执）：[/yellow]{escape(str(res.get('reason', '')))}")
+        for h in res.get("hints") or []:
+            console.print(f"  - {h}", markup=False)
         return
     console.print(f"[green]回执已生成[/green]：{escape(res['receipt_path'])} (verdict={res['verdict']}, relation={res['relation']})")
     console.print(f"审计报告：{escape(res['report_md'])}")
