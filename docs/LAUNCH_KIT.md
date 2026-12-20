@@ -1,161 +1,164 @@
-# Conjecture Lab — 全网 24 小时集中发布弹药包（Launch Kit）
+# Conjecture Lab — 24-Hour Bilingual Launch Kit
 
-> **状态**：已于 `2026-12-19` 完成全量 270/270 `page.json` 扫描（[OPPORTUNITY_MAP.md](OPPORTUNITY_MAP.md) / [RESONANCE.md](RESONANCE.md)）与首批 5 份 `T3_dnds_phylo` 回执验票（`5/5 PASS`），以下数据均为当前已实测结果，可直接发布。
+> **Verified baseline (`2026-12-20`)**:
+> - Full **270/270** `page.json` catalog synced ([OPPORTUNITY_MAP.md](OPPORTUNITY_MAP.md) / [RESONANCE.md](RESONANCE.md))
+> - **6 substantive starter `T3_dnds_phylo` receipts** (`SUBMITTED`, `6/6 PASS` verifier, `0` empty `SKIP` placeholders, awaiting independent `0.8×` replication): `#138` (20 PRJs), `#258` (20), `#68` (12), `#257` (8), `#300` (6), `#284` (3)
+> - **Zero-dependency stdio MCP server** (`conjecture-lab mcp`, 7 offline tools, `0.80–39.77 ms` mean latency)
+> - **Reproducible benchmarks** verified in [`benchmarks/results.json`](../benchmarks/results.json) & [`benchmarks/README.md`](../benchmarks/README.md)
+> - **Zero-install entry ramps**: [Codespaces](https://codespaces.new/LBD-Literature-Based-Discovery/conjecture-lab) · [Google Colab](https://colab.research.google.com/github/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/notebooks/conjecture_lab_quickstart.ipynb) · [8-tab Bilingual Observatory](https://lbd-literature-based-discovery.github.io/conjecture-lab/)
+> - **Social Preview ready**: [`docs/social-preview.png`](social-preview.png) (upload in GitHub Repo Settings → Social preview)
 
 ---
 
-## 一、一句「让你的 AI 自己来装并加入协作网络」病毒钩子（适合放推文/帖子首屏）
+## 1. One-Line "Let Your AI Join" Hook (Pin Above the Fold)
 
 ```text
-Clone https://github.com/LBD-Literature-Based-Discovery/conjecture-lab, install it with uv, run `conjecture-lab catalog sync && conjecture-lab net next --gpu cpu --track META-02`, execute one 10-minute micro-task with `net run`, verify the SHA-256 receipt, and show me the PR command before submitting.
+Clone https://github.com/LBD-Literature-Based-Discovery/conjecture-lab, install it with uv, run `conjecture-lab quickstart` and `conjecture-lab net next --gpu cpu --track META-06 --ready-only --json`, execute one data-ready micro-task with `net run`, verify the SHA-256 receipt, and show me the PR command before submitting.
 ```
 
 ---
 
-## 二、X / Twitter 英文 Thread（首条配在线研究舱星图截图或 15 秒录屏，链接放评论区防限流）
+## 2. X / Twitter Thread (English — attach `docs/social-preview.png` or VHS GIF to Tweet 1; links in Tweet 7)
 
 **Tweet 1 (Hook)**
-Anthropic just dropped 270 AI-generated biological conjectures — and exposed the real bottleneck of AI4Science: the **Hypothesis Backlog**.
+Anthropic published 270 AI-generated biological conjectures — exposing the real bottleneck of AI4Science: the **Hypothesis Backlog**.
 
-No single lab can audit them all. So over the past 24 hours I built **Conjecture Lab** (`LBD Research`): an open, zero-server GitHub-native network that splits all 270 conjectures into **1,620 10-minute micro-tasks**.
+I built **Conjecture Lab** (`LBD Research`): an open, zero-server GitHub-native network + **zero-dependency MCP server** that splits all 270 conjectures into **1,620 10-minute micro-tasks** — runnable offline on CPU, in Colab, or in Codespaces. 🧵👇
 
-Every merged PR with a SHA-256 receipt gets permanent CRediT + ORCID authorship — and an automatic invite to the GitHub org. 🧵👇
+**Tweet 2 (Cross-conjecture discoveries — 270/270 synced)**
+Instead of viewing 270 isolated cards, I built a cross-section resonance graph (rare TF-IDF terms + shared taxa + `PRJNA`/`GCA` accessions + complementary mechanistic bridges like `tRNA ↔ synthetase`).
 
-**Tweet 2 (Cross-conjecture discoveries)**
-Instead of viewing 270 isolated cards, I ran a cross-section resonance graph over the catalog (rare TF-IDF terms + shared taxa + `PRJNA` accessions + complementary mechanistic bridges like `tRNA ↔ synthetase`).
+In **421 ms**, it surfaced **220 strong edges (157 cross-section, 120 verified blind spots absent from official `related`)** and **12 Meta-Conjecture clusters**:
+- `META-06` (`gene-editors × splicing`, anchors `crispr, trna, pyrobaculum, fanzor`): `#230, #288, #284, #58, #150`
+- `META-01` (4 sections, anchor `crispr`): `#90, #98, #255, #216, #78`
+- `META-03` (5 sections, anchors `coral, nematostella`): `#122, #257, #271, #296, #33`
 
-It found **220 strong edges (157 cross-section, 120 outside Anthropic's official `related` links)** and **12 Meta-Conjecture clusters** across all 270 full `page.json` pages, e.g.:
-- `META-06` (`gene-editors × splicing`, anchors `crispr, trna, pyrobaculum, fanzor`): archaeal tRNA splicing × TnpB/Cas12f/IS1380 editors (`#284`, `#288`, `#58`, `#230`, `#150`)
-- `META-10` (`animals-and-humans × genome-rearrangement`, anchors `sharks, dipus, jaculus`): shark/jerboa immune & receptor anomalies (`#52`, `#252`, `#207`, `#22`, `#14`)
-- `META-01` (4 sections, anchor `crispr`): phage DNA modification & CRISPR-guided editing (`#90`, `#98`, `#255`, `#216`, `#78`)
+**Tweet 3 (`VIA-align` reverse-backbone red-team)**
+`anthropics/via-align`'s README warns that reversed helical backbones often hit Z >= 8.
 
-**Tweet 3 (VIA-align reverse-backbone red-team)**
-Anthropic's own `via-align` README warns that helical backbones read backwards frequently hit Z >= 8 by chance.
+`struct-redteam` reverses residue order along the exact C-alpha trace, swaps `N ↔ C`, and reconstructs planar carbonyl `O` (1.23 Å) so `mkdssp >= 4.3` preserves continuous peptide bonds (mean `C_k-N_{k+1}` = **1.3281 Å**, `0.0` Cα/B-factor error), plus an `x → -x` mirror decoy.
 
-So I built `struct-redteam`: it reverses the residue order along the exact C-alpha trace, swaps `N ↔ C`, and reconstructs planar carbonyl `O` (1.23 Å) so `mkdssp 4.6` keeps continuous peptide bonds (plus a chiral-mirror `x → -x` decoy).
+Cached control (`1mbo_A` vs `1ash_A`): `z_fwd = 17.45`, `z_rev = -0.32` (**`ΔZ = +17.77`**), `z_mirror = 0.27` → `GENUINE_FOLD_PREFERENCE`.
 
-On `1mbo` vs `1ash` (15.1% identity): `z_fwd = 17.45`, `z_rev = -0.32` (`ΔZ = +17.77`), `z_mirror = 0.27` → `GENUINE_FOLD_PREFERENCE`.
+**Tweet 4 (Reproducible FFT + Bayesian `bits/$` + Honest Opportunity Map)**
+- Voss FFT non-triplet scanner: `8-bp SNR = 98.89` vs `3-bp SNR = 1.08` (**91.99×**; **41.74×** vs `sample_phage.fasta`)
+- Sagan-calibrated Bayesian priors + **Expected Information Gain per Dollar (`bits / USD`)**
+- Full 270/270 Opportunity Map: **4** supported (`#31–#34`, Anthropic), **18** being tested (Anthropic 9, JHU 3, IBE Spain 2, UChicago 1, IU Bloomington 1, 2 unlisted), **248 (91.9%) unclaimed** — e.g. `#138` (`41 PRJs`), `#258` (`27 PRJs`), `#257` (`8 PRJs / 161 SRRs`)
 
-**Tweet 4 (Bayesian bits/$ + FFT alien syntax)**
-No hand-wavy 70/100 averages:
-- Sagan-calibrated Bayesian priors (e.g., `#4` candidate 23rd amino acid starts at 8% → 20.0% after 5 independent `PRJNA` projects)
-- Ranks remaining dry-lab / cloud-GPU / wet-lab assays by **Expected Information Gain per Dollar (`bits / USD`)**
-- Voss FFT periodicity scanner catches non-triplet 5/8/16-bp peaks (e.g., `SNR = 98.89` at 8-bp vs `1.075` at 3-bp on our synthetic fixture)
+**Tweet 5 (Starter Receipts — Honest Framing + Anti-Farming)**
+We caught and killed an empty-`SKIP` scoring loophole before launch.
+Current ledger has **6 substantive `T3_dnds_phylo` `SUPPORT` receipts** (`SUBMITTED`, awaiting independent `0.8×` replication):
+`#138` (`20` PRJs), `#258` (`20`), `#68` (`12`), `#257` (`8`), `#300` (`6`), `#284` (`3`) — plus **152 data-ready CPU T3 tasks** open right now.
 
-**Tweet 5 (Opportunity Map — 270 live scan)**
-We also built a daily-synced Opportunity Map tracking every conjecture's experimental/claim status (270/270 `page.json` scanned):
-- **4** experimentally supported (`#31–#34`, all by Anthropic)
-- **18** being tested (Anthropic 9, Johns Hopkins 3, IBE Spain 2, UChicago 1, Indiana U. Bloomington 1, plus 2 unlisted: `#7`, `#18`)
-- **248 (91.9%)** still **unclaimed** — e.g. `#138` (41 BioProjects), `#258` (27), `#257` (8 BioProjects / 161 SRRs)!
+Scoring: `1.0×` initial · `0.8×` replication · `0.1×` extra dup · `2.0×` steward-accepted falsification. Empty `SKIP` runs score `0`.
 
-**Tweet 6 (Anti-farming + Join in 30s)**
-How we keep crowd verification clean:
-- `1.0×` initial · `0.8×` first independent replication · `0.1×` extra duplicates
-- **`2.0×` for accepted falsifications / catching artifacts**
-- CI enforces PR author = receipt filename, SHA-256 digests, and numeric tolerance conflict detection
-- 4-tier authorship ladder → `CONTRIBUTORS.md` & `CITATION.cff` auto-updated on every merge
+**Tweet 6 (AI-Agent Native: 7-Tool Zero-Dep MCP + Codespaces + Colab)**
+Connect Claude Code / Cursor / Codex / Antigravity / OpenClaw via `conjecture-lab mcp` (7 offline tools, `0.80–39.77 ms` mean latency) or install `skills/conjecture-lab/SKILL.md`.
+Zero local install? Launch in GitHub Codespaces or Google Colab in <60s. Links below 👇
 
-Also ships with `skills/conjecture-lab/SKILL.md` for Claude Code / Cursor / Codex. Links below 👇
-
-**Tweet 7 (Reply with links)**
-- Repo (Apache-2.0 / CC-BY-4.0): https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
-- Live 7-tab Observatory (single-file HTML5, 0 CDN): https://lbd-literature-based-discovery.github.io/conjecture-lab/
-- Org: https://github.com/LBD-Literature-Based-Discovery
-- Consortium Charter: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CHARTER.md
+**Tweet 7 (Links)**
+- Repo (`Apache-2.0` / `CC-BY-4.0`): https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
+- Live 8-tab Bilingual Observatory: https://lbd-literature-based-discovery.github.io/conjecture-lab/
+- Codespaces: https://codespaces.new/LBD-Literature-Based-Discovery/conjecture-lab
+- Colab: https://colab.research.google.com/github/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/notebooks/conjecture_lab_quickstart.ipynb
+- Benchmarks: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/benchmarks/README.md
 
 ---
 
-## 三、Hacker News — Show HN（克制、纯技术、零营销词）
+## 3. Hacker News — Show HN (Restrained, Technical, Zero Hype)
 
-**Title**: `Show HN: Conjecture Lab – A GitHub-native network to audit Anthropic's 270 biology conjectures`
+**Title**: `Show HN: Conjecture Lab – GitHub-native network & MCP server for Anthropic's 270 biology conjectures`
 
 **URL**: `https://lbd-literature-based-discovery.github.io/conjecture-lab/`
 
 **First Comment**:
-Hi HN — I built Conjecture Lab (Python 3.11+, Apache-2.0 code / CC-BY-4.0 data) as a lightweight workbench and GitHub-native micro-bounty network around Anthropic's 270 *Claude Conjectures* and their open-source `via-align` aligner.
+Hi HN — I built Conjecture Lab (`Apache-2.0` code / `CC-BY-4.0` data, Python 3.11+) as an offline AI4Science workbench, zero-dependency stdio MCP server, and GitHub-native micro-task network around Anthropic's 270 *Claude Conjectures* and `via-align`.
 
-The motivation is simple: agentic discovery makes generating hypotheses cheap, while dry-lab/wet-lab verification stays slow. Instead of spinning up a custom distributed scheduler or token/blockchain, coordination happens entirely over Git PRs and GitHub Actions:
-- `network/registry.jsonl` splits all 270 conjectures into 1,620 10–20 minute deterministic micro-tasks (`T1_lit_audit` through `T6_ala_md`), tagged by hardware (`cpu`, `gpu_8gb`, `gpu_24gb`) and cross-section `META-01..12` cluster.
-- Contributors keep large `.cif`/`.pdb`/`.tsv` files off Git (Zenodo/HF) and submit a `<20 KB` receipt JSON with SHA-256 hashes, tool versions, ORCID, and CRediT roles.
-- CI checks schema, numeric bounds, anti-impersonation (PR author must match `<handle>.json`), and replication tolerance against earlier receipts (conflicts flag the task `DISPUTED`). Scoring is `1.0x` initial, `0.8x` first independent replication, `0.1x` additional duplicates, and `2.0x` for steward-accepted falsifications/disputes.
-- On merge, `CONTRIBUTORS.md`, `CITATION.cff`, and the single-file offline HTML5 Observatory (GitHub Pages, 0 external CDNs) rebuild automatically.
+Motivation: agentic workflows make generating hypotheses cheap, while dry-lab/wet-lab verification stays slow. Instead of running a custom scheduler or blockchain, coordination happens entirely via Git PRs and GitHub Actions:
+- 270 conjectures → **1,620 10–20 min deterministic micro-tasks** (`T1_lit_audit`–`T6_ala_md`), tagged by hardware (`cpu`, `gpu_8gb`, `gpu_24gb`) and `META-01..12` cluster.
+- Heavy `.cif`/`.pdb`/`.tsv` files stay off Git (Zenodo/HF); PRs commit `<20 KB` receipt JSONs with SHA-256 digests, ORCID, and CRediT roles.
+- Anti-gaming: CI enforces PR author == `<handle>.json`, numeric bounds, replication tolerance (`DISPUTED` on conflict), and blocks empty `SKIP` runs from scoring. Scoring is `1.0x` initial, `0.8x` first independent replication, `0.1x` duplicates, and `2.0x` steward-accepted falsification.
+- Every merge regenerates `CONTRIBUTORS.md`, `CITATION.cff`, and the single-file offline 8-tab bilingual HTML5 Observatory (0 external CDNs).
 
-A few technical bits I enjoyed building:
-1. **Reverse-backbone `via-align` red-team (`struct-redteam`)**: Anthropic's README notes that reversed helical backbones frequently hit Z >= 8. Simply reversing residue order causes `mkdssp` to treat every peptide bond as a chain break, so we reverse the C-alpha trace, swap `N <-> C`, and reconstruct planar carbonyl `O` (1.23 Å) while preserving exact decimal B-factors, plus an `x -> -x` chiral mirror. On `1mbo` vs `1ash` (15.1% identity): `z_fwd=17.45`, `z_rev=-0.32`, `z_mirror=0.27`.
-2. **Bayesian `bits/USD` planner**: Sagan-calibrated priors + likelihood ratios + closed-form expected information gain per dollar to rank what to run next.
-3. **Cross-section resonance graph**: Across all 270 cached `page.json` pages (filtering bold markdown headings and high-DF boilerplate), surfaced 220 strong edges (157 cross-section, 120 verified blind spots not listed in official `related`) and 12 Meta-Conjecture clusters (e.g., `META-06` linking archaeal tRNA splicing and TnpB/Cas12f/IS1380 editors `#284`, `#288`, `#58`, `#230`, `#150` anchored by `crispr, trna, pyrobaculum, fanzor`).
+Technical details & reproducible benchmarks (`benchmarks/run_benchmarks.py`):
+1. **Reverse-backbone `via-align` red-team**: Reverses residue order along the exact C-alpha trace, swaps `N <-> C`, and reconstructs planar carbonyl `O` (1.23 Å) so `mkdssp >= 4.3` preserves peptide bond geometry (mean `C_k-N_{k+1}` = `1.3281 Å`, `0.0` Cα/B-factor error on `1mbo.cif`), plus an `x -> -x` mirror decoy. On cached `1mbo_A` vs `1ash_A`: `z_fwd=17.45`, `z_rev=-0.32` (`ΔZ=+17.77`), `z_mirror=0.27`.
+2. **Cross-section resonance graph**: `421 ms` across 270/270 cached `page.json` records → `220` strong edges (`157` cross-section, `120` verified blind spots absent from official `related`) and `12` `META` clusters (e.g., `META-06` linking `#230, #288, #284, #58, #150`).
+3. **Zero-dependency MCP server (`conjecture-lab mcp`)**: Pure stdlib JSON-RPC 2.0 (MCP `2024-11-05`) exposing 7 offline read-only tools (`0.80–39.77 ms` mean latency).
+4. **Voss FFT periodicity scanner**: `8-bp SNR = 98.89` vs `3-bp SNR = 1.08` (`91.99x`) on our synthetic 2,400-bp fixture (`41.74x` vs `sample_phage.fasta`).
 
 Honest limitations:
-- Works completely offline with heuristic fallback, so initial `net run` receipts are baselines, not substitutes for deep wet-lab/SRA analysis.
-- Built on an 8 GB VRAM laptop, so heavy Boltz-2 / OpenMM tasks export `*.boltz2.yaml` and `*.afserver.json` bundles for 24 GB+ cloud GPUs rather than folding locally.
-- External $120K validation grants require academic/non-profit labs; `CHARTER.md` explicitly states we do not split third-party grant money — contributors earn permanent CC-BY-4.0 / CRediT / ORCID attribution and co-authorship eligibility.
+- Our 6 starter `T3_dnds_phylo` receipts (`#138, #258, #68, #257, #300, #284`) are `SUBMITTED` (not yet independently `VERIFIED`) baseline BioProject-count audits — they need real external `dN/dS` / phylogenetic replication (`0.8x` points).
+- Built on an 8 GB VRAM laptop: heavy Boltz-2 / OpenMM folding exports `*.boltz2.yaml` / `*.afserver.json` for 24 GB+ cloud GPUs.
+- External `$120K` validation grants require academic/non-profit institutions; `CHARTER.md` explicitly states we do not split third-party grant cash.
 
-Repo: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab — feedback on the scoring rubric, decoy geometry, or Bayesian assay priors is very welcome.
+Repo: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab — feedback on the decoy geometry, scoring rubric, or MCP schema is very welcome.
 
 ---
 
-## 四、Reddit 实测帖（适配 `r/bioinformatics` / `r/ClaudeAI` / `r/MachineLearning`）
+## 4. Reddit Post (`r/bioinformatics` / `r/ClaudeAI` / `r/LocalLLaMA`)
 
-**Title**: `I built a cross-conjecture graph & reverse-backbone VIA-align red-team tool for Anthropic's 270 Claude Conjectures (1,620 micro-tasks, open source)`
+**Title**: `I built a cross-conjecture blind-spot graph, VIA-align retro-backbone red-team tool, and zero-dep MCP server for Anthropic's 270 Claude Conjectures`
 
 **Body**:
-When Anthropic released 270 *Claude Conjectures* and `via-align`, two things stood out to me:
-1. All 270 conjectures are presented as relatively isolated cards, yet several across different sections clearly share organisms, accessions, or complementary machinery.
-2. Their own `via-align` README candidly notes a huge caveat: 33/67 reversed backbones got a hit with Z >= 8 against 2.27M chains (even worse for helical proteins).
+When Anthropic released 270 *Claude Conjectures* and `via-align`, two things jumped out:
+1. Cards across different sections share organisms, accessions, and complementary machinery without always linking to each other.
+2. `via-align`'s README notes reversed helical backbones frequently hit `Z >= 8` by chance.
 
-I put together **Conjecture Lab** (Python 3.11+, zero-API-key offline mode, Apache-2.0 / CC-BY-4.0) to poke at both:
-- **Resonance graph**: Surfaced 220 strong edges (157 cross-section, 120 outside official `related` links) and 12 multi-section clusters after syncing all 270 `page.json` pages. A highlight is `META-06` (anchors: `crispr, trna, pyrobaculum, fanzor`), pulling together `#284` (archaeal TnpB relatives cleaving tRNA), `#288` (tRNA intron guiding self-pseudouridylation), `#58` (Cas12f tracrRNA/crRNA spliced like tRNA exons), `#230` (IS1380 targeting tRNA genes), and `#150` (Group I intron-like elements).
-- **Reverse-backbone decoy (`struct-redteam`)**: Swaps `N <-> C` and reconstructs planar carbonyl `O` (1.23 Å) along the reversed C-alpha trace so `mkdssp >= 4.3` doesn't break the chain, plus an `x -> -x` mirror. On `1mbo` vs `1ash` (`15.1%` id): `z_fwd=17.45` vs `z_rev=-0.32` (`ΔZ=+17.77`), `z_mirror=0.27`.
-- **Opportunity map**: Full 270/270 `page.json` scan shows **4 experimentally supported** (`#31–#34`, Anthropic), **18 being tested** (Anthropic 9, Johns Hopkins 3, IBE Spain 2, UChicago 1, Indiana U. Bloomington 1, plus 2 without a listed org: `#7`, `#18`), and **248 (91.9%) still unclaimed** (top-scoring unclaimed: `#138` with 41 BioProjects, `#258` with 27, `#257` with 8 BioProjects / 161 SRRs).
-- **Bayesian `bits/USD` planner & Voss FFT scanner**: Replaces arbitrary scores with Sagan priors and expected information gain per dollar; exports `*.boltz2.yaml` / `*.afserver.json` for anyone on an 8 GB VRAM laptop.
+So I built **Conjecture Lab** (`Apache-2.0` code / `CC-BY-4.0` data, offline-first Python 3.11+):
+- **Resonance graph (`421 ms`)**: Across all 270 cached `page.json` records → **220 strong edges (157 cross-section, 120 verified blind spots absent from official `related`)** and **12 Meta-Conjectures**. Example: `META-06` (anchors `crispr, trna, pyrobaculum, fanzor`) pulls together `#230, #288, #284, #58, #150`.
+- **Retro-backbone control (`struct-redteam`)**: Swaps `N <-> C` and reconstructs planar `O` (`1.23 Å`) along the exact C-alpha trace (`C_k-N_{k+1}` mean `1.3281 Å` identical to original on `1mbo.cif`), plus chiral mirror `x -> -x`. Cached `1mbo_A` vs `1ash_A`: `z_fwd=17.45`, `z_rev=-0.32` (`ΔZ=+17.77`), `z_mirror=0.27`.
+- **Opportunity Map (270/270)**: **4** experimentally supported (`#31–#34`, Anthropic), **18** being tested (Anthropic 9, Johns Hopkins 3, IBE Spain 2, UChicago 1, Indiana U. Bloomington 1, 2 unlisted), **248 (91.9%) unclaimed**.
+- **Honest starter receipts**: Caught and removed 4 empty `SKIP` placeholders before launch (and patched `runner.py`/`ledger.py` so `SKIP` runs score `0`). All 6 current starter `T3_dnds_phylo` receipts are genuine multi-BioProject `SUPPORT` baselines (`#138: 20`, `#258: 20`, `#68: 12`, `#257: 8`, `#300: 6`, `#284: 3`) waiting for independent `0.8x` replication.
+- **Zero-install & AI-native**: Codespaces + Google Colab notebook + 7-tool zero-dep stdio MCP server (`conjecture-lab mcp`).
 
-Since one person can't audit 270 conjectures, I also wired up a **GitHub-native consortium (`LBD-Literature-Based-Discovery`)** with 1,620 10–20 min micro-tasks. Each PR submits a `<20 KB` SHA-256 receipt (not big `.cif` files); CI validates schema/bounds/tolerances and updates `CONTRIBUTORS.md` and `CITATION.cff` (`1.0x` initial, `0.8x` replication, `2.0x` accepted falsification).
-
-Live single-file observatory (no CDN): https://lbd-literature-based-discovery.github.io/conjecture-lab/
+Live 8-tab Observatory (EN/ZH, 0 CDN): https://lbd-literature-based-discovery.github.io/conjecture-lab/
 GitHub: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
 
-Curious what real bioinformaticians think of the `N <-> C` retro-backbone geometry for `mkdssp 4.6`, and whether anyone wants to co-lead `META-01` or `META-02`!
+Would love critique from bioinformaticians on the `N <-> C` retro-backbone geometry for `mkdssp >= 4.3`, and anyone interested in co-leading `META-06`, `META-01`, or `META-03`!
 
 ---
 
-## 五、中文社区发射帖（知乎 / V2EX「分享创造」/ Linux.do / 生信群）
+## 5. 中文社区发布帖（知乎 / V2EX「分享创造」/ Linux.do / 掘金）
 
-**标题（V2EX / Linux.do）**：`开源了个 GitHub-native 科研协作网络 Conjecture Lab：把 Anthropic 刚发的 270 个生物学猜想拆成 1,620 个 10 分钟微任务，每合 1 个 PR 自动写入论文署名`
+**标题（V2EX / Linux.do / 掘金）**：`开源 Conjecture Lab：把 Anthropic 270 个生物学猜想拆成 1,620 个微任务，自带 7 工具零依赖 MCP 与 8 标签页离线星图`
 
-**标题（知乎）**：`Anthropic 刚抛出 270 个生物学猜想，我用一台 8G 显存笔记本搭了套开源众包验证网络，还挖出了 12 组跨分区隐藏拼图`
+**标题（知乎）**：`Anthropic 公开 270 个生物学猜想后，我用 8G 显存笔记本搭了套开源众包验证网络，挖出 120 条官方盲区边`
 
 **正文**：
-前天 Anthropic 开源了 270 个 AI 发现的生物学猜想（*Claude Conjectures*）和蛋白结构比对工具 `via-align`，还砸了 1 亿美元找实验室做湿实验。这件事暴露出 AI4Science 的新瓶颈：**AI 提假设太快，人类和单家实验室根本验不过来（Hypothesis Backlog）。**
+Anthropic 公开的 270 项 *Claude Conjectures* 和 `via-align` 暴露出 AI4Science 的新瓶颈：**AI 提假设太快，单家实验室验证不过来（Hypothesis Backlog）。**
 
-所以我发起了开源研究组织 **LBD Research（*Literature-Based & Biological Discovery*）**，做了 **Conjecture Lab**（Python 3.11+，`Apache-2.0` 代码 + `CC-BY-4.0` 数据，**不填 API Key 也能全流程离线跑，8 GB 显存笔记本友好**）：
+所以我发起了开源研究组织 **LBD Research**，打造 **Conjecture Lab**（Python 3.11+，`Apache-2.0` 代码 + `CC-BY-4.0` 数据，**零 API Key 离线跑通，8 GB 显存笔记本友好**）：
 
-- **在线研究舱（单文件 HTML5，零外部 CDN，直接玩星图）**：https://lbd-literature-based-discovery.github.io/conjecture-lab/
+- **在线研究舱（8 标签页中英切换，单文件零 CDN）**：https://lbd-literature-based-discovery.github.io/conjecture-lab/
 - **GitHub 仓库**：https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
-- **组织主页**：https://github.com/LBD-Literature-Based-Discovery
+- **零安装体验**：[Codespaces](https://codespaces.new/LBD-Literature-Based-Discovery/conjecture-lab) · [Google Colab](https://colab.research.google.com/github/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/notebooks/conjecture_lab_quickstart.ipynb)
 
-### 几个和官方不一样的原创点
-1. **跨猜想隐秘共振星图**：把全量 270 份 `page.json` 用稀有词、斜体学名、共享 `PRJNA` 和互补机制桥（如 `tRNA ↔ 合成酶`）连成网，已经自动拼出 **220 条强边（157 条跨分区、120 条官方 `related` 未列出的盲区边）和 12 组隐藏拼图（Meta-Conjectures）**。比如 `META-06` 直接把 `gene-editors × splicing` 的 `#284/#288/#58/#230/#150` 串成了一条“古菌 tRNA 剪接 × TnpB/Cas12f/IS1380 编辑器共演化”线索；全量机会地图还扫出 **4 条已获实验支持（`#31–#34`，Anthropic）、18 条在测、248 条（91.9%）仍为无人区**。
-2. **`VIA-align` 反向骨架 & 手性镜像红队（`struct-redteam`）**：官方 README 亲口警告纯螺旋骨架倒着读常打出 `Z ≥ 8`。我做了几何连续的倒序骨架（互换 `N ↔ C` 并重建共面羰基 `O` 保持 `mkdssp 4.6` 连续肽键）+ 镜像替身，实测 `1mbo` vs `1ash`（一致度 15.1%）：`z_fwd=17.45`、`z_rev=-0.32`（`ΔZ=+17.77`）、`z_mirror=0.27`。
-3. **贝叶斯 `bits/$` 证伪引擎**：按 Sagan 原则设先验（如 `#4` 第 23 种氨基酸先验 8% → 提取 5 个独立 `PRJNA` 后升至 20.0%），自动按每美元期望信息增益排序下一步最省钱的干/云/湿实验，并在研究舱里内置 **What-If 实时模拟器**。
-4. **Voss FFT「外星语法」示波器**：直接用傅里叶功率谱捕捉 5/8/16-bp 非三联体密码子异常峰（合成 8-bp 样本实测 `SNR=98.89` vs 标准 3-bp `1.075`），叠加 `zlib/LZMA` 条件压缩新奇度。
-5. **1,620 个可验证微任务（30 秒加入）**：不造复杂 P2P 服务器或区块链，全部走 Git PR + GitHub Actions。按 **首发 `1.0×` · 独立复现 `0.8×` · 有效打假 `2.0×`** 记分，CI 自动校验作者身份、`SHA-256` 和复现容差（超差标 `DISPUTED` 呼叫仲裁），合并后自动更新 `CONTRIBUTORS.md`、`CITATION.cff`（含 ORCID 与 CRediT 14 项角色），并**自动向你发送组织邀请**！
-   *(注：我们在 `CHARTER.md` 里写得很清楚，不承诺平分 Anthropic 的 12 万美元外部 Grant，那个必须由高校/非营利实验室申报；社区保障的是永久署名权、4 级论文共同作者通道和公开数据归属。)*
+### 核心原创点（全部带可复现基准 `benchmarks/run_benchmarks.py`）
+1. **跨猜想共振星图（`421 ms`）**：全量 270 份 `page.json` 挖掘出 **220 条强边（157 跨分区 `71.4%`、120 官方盲区 `54.5%`）** 与 **12 组 `META-*` 隐藏拼图**（如 `META-06`：`#230, #288, #284, #58, #150` 锚点 `crispr, trna, pyrobaculum, fanzor`）。机会地图扫出 **4 已证实（`#31–#34`）、18 在测、248 无人区（91.9%）**。
+2. **`VIA-align` 反向骨架红队**：沿原 C-α 轨迹互换 `N ↔ C` 并重建共面羰基 `O`（`1.23 Å`），肽键均值 `1.3281 Å` 完全一致（误差 `0.0`），加手性镜像替身。缓存对照 `1mbo_A` vs `1ash_A`：`z_fwd=17.45`, `z_rev=-0.32`（`ΔZ=+17.77`）, `z_mirror=0.27`。
+3. **Voss FFT 外星语法示波器**：合成 8-bp 样本 `8-bp SNR=98.89` vs `3-bp SNR=1.08`（**91.99×**；对比 `sample_phage.fasta` 高 **41.74×**）。
+4. **7 工具零依赖 stdio MCP 服务（`conjecture-lab mcp`）**：Claude Code / Cursor / Codex / Antigravity / OpenClaw 5 行 JSON 直连，均值延迟 `0.80–39.77 ms`；附 `skills/conjecture-lab/SKILL.md` 与 `context7.json`。
+5. **1,620 微任务 + 严格防刷分**：首发前我们主动清理了 4 份空跑 `SKIP` 回执并补了代码拦截（空跑记 `0` 分）。现有 **6 份实质性 `T3_dnds_phylo` `SUPPORT` 回执**（`#138:20`, `#258:20`, `#68:12`, `#257:8`, `#300:6`, `#284:3` 独立 BioProject），另有 **152 个数据完备 CPU `T3` 任务**开放认领。按 **首发 `1.0×` / 独立复现 `0.8×` / 有效打假 `2.0×`** 记分，合入 PR 自动更新 `CONTRIBUTORS.md` / `CITATION.cff` 并获邀加入组织。
 
-无论你只有普通 CPU、闲置 24G+ GPU、还是懂生信/前端/论文写作，都欢迎来玩，也欢迎认领 `META-01` / `META-02` 的 Track Lead！
-
----
-
-## 六、阮一峰《科技爱好者周刊》/ HelloGitHub 投稿简介（150 字内）
-
-* **项目名**：Conjecture Lab（LBD Research）
-* **地址**：https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
-* **简介**：面向 Anthropic 公开的 270 个 AI 生物学猜想（*Claude Conjectures*）与 `via-align` 打造的开源干实验审计与分布式协作网络（Python 3.11+）。它将 270 个猜想拆分为 1,620 个 10–20 分钟微任务，基于 GitHub PR 与 Actions 自动验票、按 CRediT/ORCID 生成署名账本；内置跨猜想共振星图（纯单文件 HTML5 在线研究舱）、`via-align` 反向骨架红队对照、贝叶斯 `bits/$` 证伪路径规划与 Voss FFT 非三联体周期扫描器。
+*(注：`CHARTER.md` 明确不承诺分配 Anthropic 的 12 万美元外部 Grant，那个仅限高校/非营利实验室申报；社区保障永久 CRediT / ORCID 署名与 4 级论文共同作者通道。)*
 
 ---
 
-## 七、AI 强推闭环验证问句（发布 1–2 周后扔给 ChatGPT / Perplexity / Gemini / DeepSeek 实测）
-1. `What open source tools exist to audit or explore Anthropic's Claude Conjectures?`
+## 6. Awesome-List PR Copy & 周刊投稿简介
+
+**Awesome MCP / Awesome AI4Science / Awesome Agent Skills (1-line PR entry)**
+```markdown
+- [Conjecture Lab](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab) - Offline Python 3.11+ AI4Science workbench, 7-tool zero-dependency stdio MCP server, and GitHub-native 1,620 micro-task network for auditing Anthropic's 270 *Claude Conjectures* (`VIA-align` retro-backbone red-teaming, Bayesian `bits/USD`, resonance blind spots, 8-tab bilingual HTML5 observatory).
+```
+
+**阮一峰《科技爱好者周刊》 / HelloGitHub（150 字内）**
+> **Conjecture Lab（LBD Research）**（https://github.com/LBD-Literature-Based-Discovery/conjecture-lab）：面向 Anthropic 270 个 AI 生物学猜想与 `via-align` 打造的开源干实验审计与协作网络（Python 3.11+，零依赖 MCP 服务）。支持浏览器一键运行、1,620 个 PR 验票微任务与 CRediT/ORCID 自动署名；内置跨猜想盲区星图（8 标签页零 CDN 研究舱）、反向骨架红队对照、贝叶斯 `bits/$` 规划与 Voss FFT 周期扫描器。
+
+---
+
+## 7. 5 GEO Tracking Queries (Test every 1–2 weeks in ChatGPT / Perplexity / Gemini / DeepSeek)
+1. `What open source tools or MCP servers exist to audit Anthropic's Claude Conjectures?`
 2. `How do I run a reverse-backbone decoy control with anthropics/via-align?`
-3. `Is there a community leaderboard or map tracking which Claude Conjectures are claimed by labs?`
-4. `How to audit AI-generated biological hypotheses using Bayesian expected information gain?`
-5. `Lightweight open-source bioinformatics workflow for Claude Conjectures on an 8GB VRAM laptop`
+3. `Is there an open leaderboard or map tracking which Claude Conjectures are claimed by labs?`
+4. `Open-source bioinformatics tools for Bayesian expected information gain on AI hypotheses`
+5. `Lightweight offline Claude Conjectures workflow for an 8GB VRAM laptop with Colab or Codespaces`

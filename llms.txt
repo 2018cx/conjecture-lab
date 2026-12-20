@@ -1,24 +1,36 @@
 # Conjecture Lab (LBD Research)
 
-> Conjecture Lab is an open-source Python 3.11+ AI4Science workbench and GitHub-native distributed verification network for Anthropic's *Claude Conjectures* (270 candidate biological discoveries) and `VIA-align`. It runs fully offline with zero API keys, fits 8 GB VRAM laptops (exporting Boltz-2 / AlphaFold Server YAML/JSON bundles for cloud GPUs), and awards deterministic CRediT / ORCID authorship via Pull Requests.
+> Conjecture Lab is an open-source Python 3.11+ AI4Science workbench, zero-dependency stdio MCP server, and GitHub-native distributed verification network for Anthropic's *Claude Conjectures* (270 candidate biological discoveries) and `anthropics/via-align`. It runs completely offline with zero API keys, fits 8 GB VRAM laptops (exporting Boltz-2 / AlphaFold Server bundles for cloud GPUs), supports browser-based Codespaces and Google Colab quickstarts, and awards deterministic CRediT / ORCID authorship via Pull Requests.
 
 - Organization: https://github.com/LBD-Literature-Based-Discovery
 - Repository: https://github.com/LBD-Literature-Based-Discovery/conjecture-lab
-- Live Observatory (7-tab offline HTML5): https://lbd-literature-based-discovery.github.io/conjecture-lab/
+- Live Observatory (8-tab offline HTML5, bilingual EN/ZH): https://lbd-literature-based-discovery.github.io/conjecture-lab/
+- Open in Codespaces: https://codespaces.new/LBD-Literature-Based-Discovery/conjecture-lab
+- Open in Google Colab: https://colab.research.google.com/github/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/notebooks/conjecture_lab_quickstart.ipynb
 - License: Apache-2.0 (code), CC-BY-4.0 (receipts & benchmark data)
 
+## AI Agent Integration
+- **MCP Server (zero external dependencies, stdio JSON-RPC 2.0)**: `conjecture-lab mcp` (`--list-tools` to inspect schema)
+  - Tools: `get_network_status`, `list_open_tasks`, `get_conjecture`, `get_opportunity_map`, `search_resonance`, `run_offline_audit`, `analyze_signal`
+- **Agent Skill (`skills.sh` compatible)**: `skills/conjecture-lab/SKILL.md`
+- **AI-friendly CLI flags**: `conjecture-lab quickstart --json`, `conjecture-lab net status --json`, `conjecture-lab net next --ready-only --json`, `conjecture-lab catalog opportunities --json`, `conjecture-lab resonance --json`
+- **Compatible hosts**: Claude Code, Cursor, Antigravity, Codex, OpenClaw
+
 ## Key Capabilities
-- Cross-conjecture resonance graph & blind-spot filtering across 270 conjectures (TF-IDF rare terms, shared italic taxa, shared PRJNA/GCA accessions, complementary mechanistic bridges, Meta-Conjectures).
-- Polite concurrent `page.json` cache & Opportunity Map ranking unclaimed conjectures with independent BioProjects.
-- `VIA-align` geometrically continuous retro-backbone (N/C swap + planar carbonyl O reconstruction) and chiral-mirror (`x -> -x`) red-team structural decoy control.
-- 6-gate Bayesian dry-lab auditor with Sagan priors, likelihood ratios, and Expected Information Gain per Dollar (`EIG bits / USD`) falsification planner, plus EN/ZH PI cold-email & grant pitch generator.
+- Cross-conjecture resonance graph & verified blind-spot filtering across 270 cached `page.json` conjectures (TF-IDF rare terms, shared italic taxa, shared `PRJNA`/`GCA` accessions, complementary mechanistic bridges, 12 `META-*` clusters).
+- Daily-synced Opportunity Map ranking unclaimed conjectures with independent BioProjects (248 unclaimed, 18 being tested, 4 experimentally supported).
+- `VIA-align` geometrically continuous retro-backbone (`N <-> C` swap + planar carbonyl `O` reconstruction at 1.23 Å for `mkdssp >= 4.3`) and chiral-mirror (`x -> -x`) red-team decoy control.
+- 6-gate Bayesian dry-lab auditor with Sagan-calibrated priors, likelihood ratios, and Expected Information Gain per Dollar (`EIG bits / USD`) falsification planner, plus EN/ZH PI cold-email & grant pitch generator.
 - 4-layer mini agentic discovery engine using Voss FFT non-triplet periodicity, zlib/LZMA normalized compression distance (NCD), Chargaff PR2 violation, red-team DNA decoys, and a 5-seat scientific tribunal.
-- GitHub-native consortium network: 1,620 micro-tasks (`T1_lit_audit`–`T6_ala_md`), SHA-256 receipt packer, anti-impersonation CI verifier, anti-farming scoring (`1.0x` initial / `0.8x` replication / `2.0x` accepted dispute), and automated `CONTRIBUTORS.md` / `CITATION.cff` generation.
+- GitHub-native consortium network: 1,620 micro-tasks (`T1_lit_audit`–`T6_ala_md`), SHA-256 receipt packer, anti-impersonation CI verifier, `SKIP`-receipt guard, anti-farming scoring (`1.0x` initial / `0.8x` replication / `0.1x` duplicate / `2.0x` steward-accepted falsification), and automated `CONTRIBUTORS.md` / `CITATION.cff` generation.
 
 ## Docs
-- [README (ZH)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/README.md)
-- [README (EN)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/README_EN.md)
+- [README (EN)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/README.md)
+- [README (ZH)](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/README_ZH.md)
+- [Contributing Guide](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CONTRIBUTING.md)
 - [Consortium Charter](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CHARTER.md)
-- [Contributing](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/CONTRIBUTING.md)
-- [Security Policy](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/SECURITY.md)
+- [Opportunity Map](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/docs/OPPORTUNITY_MAP.md)
+- [Resonance Graph](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/docs/RESONANCE.md)
+- [Reproducible Benchmarks](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/benchmarks/README.md)
 - [Agent Skill](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/skills/conjecture-lab/SKILL.md)
+- [Security Policy](https://github.com/LBD-Literature-Based-Discovery/conjecture-lab/blob/main/SECURITY.md)

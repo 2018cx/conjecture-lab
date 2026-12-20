@@ -1,0 +1,35 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Conjecture Lab",
+  "description": "Open-source Python 3.11+ AI4Science workbench, zero-dependency stdio MCP server, and GitHub-native 1,620 micro-task network for auditing Anthropic's 270 Claude Conjectures and anthropics/via-align.",
+  "folders": [
+    "docs",
+    "skills",
+    "benchmarks"
+  ],
+  "excludeFolders": [
+    ".github",
+    ".devcontainer",
+    ".venv",
+    ".local",
+    "data",
+    "tests",
+    "vendor",
+    "assets",
+    "org-profile"
+  ],
+  "excludeFiles": [
+    "docs/LAUNCH_KIT.md",
+    "docs/banner.svg",
+    "docs/logo.svg",
+    "docs/social-preview.svg",
+    "docs/observatory_snapshot.json"
+  ],
+  "rules": [
+    "Prefer offline-first commands (`--offline`, `conjecture-lab quickstart`, `conjecture-lab net status`) and `--json` flags for structured agent parsing.",
+    "Use `conjecture-lab mcp` (zero-dependency stdio JSON-RPC 2.0) to query open tasks, conjectures, opportunity map, resonance blind spots, Bayesian audits, and Voss FFT signal metrics.",
+    "Do not run heavy protein folding models locally on <= 8 GB VRAM GPUs; export `*.boltz2.yaml` or `*.afserver.json` bundles for `scripts/run_boltz2_cloud.sh`.",
+    "Run upstream `via-align` on untrusted third-party `.cif`/`.pdb` files only inside a sandbox.",
+    "When submitting micro-task receipt PRs, never commit empty SKIP receipts, raw binaries, `.env`, or `dispute_accepted: true`."
+  ]
+}
