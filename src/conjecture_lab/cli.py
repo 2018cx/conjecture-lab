@@ -338,6 +338,7 @@ def resonance(
 ) -> None:
     """在全量 270 条猜想上挖掘跨分区「隐秘共振」与「隐藏拼图（Meta-Conjectures）」。"""
     cfg = load_config()
+    used_snapshot = False
     with LabDB(cfg.paths.db) as db:
         graph = build_resonance_graph(
             cfg,
@@ -347,13 +348,33 @@ def resonance(
             cross_section_only=cross_only,
             blind_spot_only=blind_only,
         )
+    if graph.get("stats", {}).get("n_nodes", 0) == 0:
+        snap_path = cfg.root / "docs" / "observatory_snapshot.json"
+        if snap_path.exists():
+            try:
+                snap = json.loads(snap_path.read_text(encoding="utf-8"))
+                snap_graph = snap.get("graph") if isinstance(snap, dict) else None
+                if isinstance(snap_graph, dict) and snap_graph.get("nodes"):
+                    edges = list(snap_graph.get("edges", []))
+                    if cross_only:
+                        edges = [e for e in edges if e.get("cross_section")]
+                    if blind_only:
+                        edges = [e for e in edges if e.get("blind_spot")]
+                    graph = {
+                        **snap_graph,
+                        "edges": edges[:top_edges],
+                    }
+                    used_snapshot = True
+            except Exception:
+                pass
     out_dir = cfg.paths.runs_dir / "resonance"
     md_path: Path | None = None
     json_path: Path | None = None
-    if not (cross_only or blind_only):
+    if not (cross_only or blind_only) and not used_snapshot:
         md_path, json_path = write_resonance_outputs(graph, out_dir)
     if json_out:
         payload = {
+            "source": "snapshot" if used_snapshot else "live",
             "stats": graph["stats"],
             "report_md": str(md_path) if md_path else None,
             "report_json": str(json_path) if json_path else None,
@@ -432,11 +453,26 @@ def catalog_opportunities(
 ) -> None:
     """生成「已认领机构 vs 无人区黄金靶子」机会地图。"""
     cfg = load_config()
+    used_snapshot = False
     with LabDB(cfg.paths.db) as db:
         graph = build_resonance_graph(cfg, db, top_edges=220, min_score=0.22)
         meta_ids = {mid for mc in graph["meta_conjectures"] for mid in mc["member_ids"]}
         opp = build_opportunity_map(cfg, db, meta_member_ids=meta_ids)
-    md, js = write_opportunity_outputs(opp, cfg.paths.runs_dir / "opportunity")
+    md: Path | None = None
+    js: Path | None = None
+    if opp.get("stats", {}).get("total", 0) == 0:
+        snap_path = cfg.root / "docs" / "observatory_snapshot.json"
+        if snap_path.exists():
+            try:
+                snap = json.loads(snap_path.read_text(encoding="utf-8"))
+                snap_opp = snap.get("opportunity") if isinstance(snap, dict) else None
+                if isinstance(snap_opp, dict) and snap_opp.get("entries"):
+                    opp = snap_opp
+                    used_snapshot = True
+            except Exception:
+                pass
+    if not used_snapshot:
+        md, js = write_opportunity_outputs(opp, cfg.paths.runs_dir / "opportunity")
     st = opp["stats"]
     rows = [
         e
@@ -448,9 +484,10 @@ def catalog_opportunities(
         typer.echo(
             json.dumps(
                 {
+                    "source": "snapshot" if used_snapshot else "live",
                     "stats": st,
-                    "report_md": str(md),
-                    "report_json": str(js),
+                    "report_md": str(md) if md else None,
+                    "report_json": str(js) if js else None,
                     "entries": rows,
                 },
                 ensure_ascii=False,
@@ -458,9 +495,10 @@ def catalog_opportunities(
             )
         )
         return
+    report_hint = str(md) if md else "docs/observatory_snapshot.json (bundled snapshot)"
     console.print(
         f"[bold green]机会地图已生成[/bold green]：已缓存 {st['cached']}/{st['total']} | "
-        f"无人区 {st['unclaimed']} | 已认领 {st['claimed']} | 报告：{escape(str(md))}"
+        f"无人区 {st['unclaimed']} | 已认领 {st['claimed']} | 报告：{escape(report_hint)}"
     )
     table = Table(title=f"Opportunity Map ({len(rows)} shown)")
     for col in ("Score", "ID", "Status", "Section", "PRJ/SRR", "Title"):

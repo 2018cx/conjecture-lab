@@ -197,17 +197,23 @@ def test_cli_onboarding_and_json_flags():
     assert len(data_opp["entries"]) == 3
     assert data_opp["stats"]["cached"] == 270
 
+    canon_path = REPO_ROOT / "data" / "runs" / "resonance" / "resonance.json"
+    had_canon = canon_path.exists()
     r_res = runner.invoke(app, ["resonance", "--blind-only", "--json"])
     assert r_res.exit_code == 0, r_res.output
     data_res = json.loads(r_res.output)
     assert data_res["stats"]["n_nodes"] == 270
     assert data_res["stats"]["n_edges_kept"] == 220
+    assert len(data_res["edges"]) >= 100
     assert all(e["blind_spot"] for e in data_res["edges"])
-    # Filtered CLI call must NOT overwrite canonical live resonance.json cache
-    canon = json.loads((REPO_ROOT / "data" / "runs" / "resonance" / "resonance.json").read_text(encoding="utf-8"))
-    assert canon["stats"]["n_edges_kept"] == 220
-    assert canon["stats"]["n_cross_section_edges"] == 157
-    assert canon["stats"]["n_blind_spot_edges"] == 120
+    # Filtered CLI call must NOT overwrite or create canonical live resonance.json cache
+    if had_canon:
+        canon = json.loads(canon_path.read_text(encoding="utf-8"))
+        assert canon["stats"]["n_edges_kept"] == 220
+        assert canon["stats"]["n_cross_section_edges"] == 157
+        assert canon["stats"]["n_blind_spot_edges"] == 120
+    else:
+        assert not canon_path.exists()
 
 
 def test_onboarding_assets_and_benchmarks_valid_json():
