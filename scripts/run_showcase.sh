@@ -24,8 +24,8 @@ conjecture-lab resonance --min-score 0.22 --top-edges 220
 echo "[3/5] Refreshing 1,620 micro-tasks with live lab_status & META tracks..."
 conjecture-lab net init --steward "$USER_HANDLE"
 
-echo "[4/5] Running initial META-02 (archaeal tRNA x gene editors) T3 receipts..."
-for id in 284 288 58 230 246; do
+echo "[4/5] Running data-ready T3_dnds_phylo showcase receipts (PRJ >= 2)..."
+for id in 284 138 258 68 257 300; do
   conjecture-lab net run --task "conj_${id}__T3_dnds_phylo" --user "$USER_HANDLE" || true
 done
 conjecture-lab net verify --all
@@ -39,4 +39,4 @@ cp data/runs/resonance/RESONANCE.md docs/RESONANCE.md
 
 echo ""
 echo "Done! Review git status and push:"
-echo "  git add -A && git commit -m 'data(network): 270-conjecture opportunity map, daily sync & META-02 showcase' && git push origin main"
+echo "  git add -A && git commit -m 'data(network): 270-conjecture opportunity map, META-06 alignment & 6 SUPPORT T3 receipts' && git push origin main"

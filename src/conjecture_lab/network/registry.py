@@ -51,7 +51,7 @@ def generate_registry(
     target = out_path or (cfg.root / "network" / "registry.jsonl")
     existing = {t.task_id: t for t in load_registry(target)} if keep_existing_status else {}
 
-    graph = build_resonance_graph(cfg, db, top_edges=180, min_score=0.22)
+    graph = build_resonance_graph(cfg, db, top_edges=220, min_score=0.22)
     meta_by_id: dict[str, str] = {}
     for mc in graph["meta_conjectures"]:
         mid_label = str(mc.get("meta_id") or "")
@@ -87,11 +87,31 @@ def generate_registry(
                     receipt_count=prev.receipt_count if prev else 0,
                     verified_by=prev.verified_by if prev else [],
                     lab_status=lab_status,
-                    meta_cluster=meta_by_id.get(rec.id, prev.meta_cluster if prev else ""),
+                    meta_cluster=meta_by_id.get(rec.id, ""),
                 )
             )
     save_registry(tasks, target)
     return tasks, target
+
+
+def _load_bioproject_counts(hint_path: Path | None = None) -> dict[str, int]:
+    """Load cached BioProject counts per conjecture from opportunity_map.json if available."""
+    candidates: list[Path] = []
+    if hint_path is not None:
+        candidates.append(hint_path)
+    candidates.append(Path("data/runs/opportunity/opportunity_map.json"))
+    for p in candidates:
+        if p.exists():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                return {
+                    str(e["id"]): int(e.get("bioproject_count") or 0)
+                    for e in (data.get("entries") or [])
+                    if "id" in e
+                }
+            except Exception:
+                continue
+    return {}
 
 
 def pick_next_tasks(
@@ -103,6 +123,8 @@ def pick_next_tasks(
     mode: str = "any",
     exclude_user: str | None = None,
     limit: int = 10,
+    ready_only: bool = False,
+    opportunity_map_path: Path | None = None,
 ) -> list[MicroTask]:
     max_hw = HARDWARE_RANK.get(hardware, 0)
     ex = (exclude_user or "").strip().lstrip("@").lower()
@@ -112,6 +134,7 @@ def pick_next_tasks(
         "replicate": {"SUBMITTED"},
         "dispute": {"DISPUTED"},
     }.get(mode, {"OPEN", "SUBMITTED", "DISPUTED"})
+    prj_map = _load_bioproject_counts(opportunity_map_path) if ready_only else {}
 
     out: list[MicroTask] = []
     for t in tasks:
@@ -127,6 +150,9 @@ def pick_next_tasks(
             continue
         if ex and any(u.lower() == ex for u in t.verified_by):
             continue
+        if ready_only and prj_map and t.task_type == "T3_dnds_phylo":
+            if prj_map.get(t.conjecture_id, 0) < 2:
+                continue
         out.append(t)
 
     # Slightly boost DISPUTED & SUBMITTED so replication/arbitration stays snappy

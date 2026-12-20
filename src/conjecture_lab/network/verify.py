@@ -23,6 +23,22 @@ class VerifyResult:
     receipt: Receipt | None = None
 
 
+def is_empty_skip_receipt(rec: Receipt) -> bool:
+    """Detect non-informative SKIP/empty INCONCLUSIVE receipts so they cannot farm points."""
+    if rec.verdict != "INCONCLUSIVE":
+        return False
+    notes_up = (rec.notes or "").upper()
+    if "(SKIP)" in notes_up or "GATE G" in notes_up and "SKIP:" in notes_up:
+        return True
+    if rec.task_type == "T3_dnds_phylo":
+        indep = int(rec.metrics.get("independent_projects") or 0)
+        has_dnds = rec.metrics.get("dN_dS") is not None
+        has_species = rec.metrics.get("species_count") is not None
+        if indep == 0 and not has_dnds and not has_species:
+            return True
+    return False
+
+
 def compare_receipts(ref: Receipt, cand: Receipt) -> tuple[bool, list[str]]:
     """Return (is_consistent, discrepancy_messages) between an initial and replication receipt."""
     diffs: list[str] = []
@@ -87,6 +103,10 @@ def verify_receipt_file(
         res.errors.append(f"Receipt data license must be `CC-BY-4.0`, got `{rec.license}`.")
     if not rec.orcid:
         res.warnings.append("ORCID is empty; strongly recommended so Zenodo/paper credit binds cleanly.")
+    if is_empty_skip_receipt(rec):
+        res.warnings.append(
+            "Empty/SKIP INCONCLUSIVE receipt (0 informative signal); awards 0 pts in the attribution ledger."
+        )
 
     # 4. Task-specific metric & artifact requirements
     spec = TASK_SPECS[rec.task_type]

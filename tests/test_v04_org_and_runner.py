@@ -90,3 +90,51 @@ def test_track_filtering_by_track_ledger_and_auto_run(tmp_path: Path):
     ledger = rebuild_ledger(net, tmp_path, write_files=True)
     assert "META-02" in ledger["stats"]["by_track"]
     assert ledger["stats"]["by_track"]["META-02"]["submitted"] == 1
+
+
+def test_runner_blocks_empty_t3_skip_and_registry_clears_stale_meta(tmp_path: Path):
+    cfg = load_config()
+    cfg.root = tmp_path
+    cfg.paths.db = tmp_path / "db.duckdb"
+    cfg.paths.catalog_dir = tmp_path / "catalog"
+    cfg.paths.runs_dir = tmp_path / "runs"
+    cfg.ensure_dirs()
+    net = tmp_path / "network"
+    (net / "receipts").mkdir(parents=True)
+    (net / "stewards.json").write_text('["founder"]\n', encoding="utf-8")
+
+    recs = [
+        ConjectureRecord(id="999", title="No PRJ conjecture", section="splicing", summary="Minimal text.", url="https://example.org/999"),
+        ConjectureRecord(id="888", title="Has PRJ conjecture", section="mobile-dna", summary="See PRJNA1 and PRJNA2.", url="https://example.org/888"),
+    ]
+    with LabDB(cfg.paths.db) as db:
+        db.upsert_conjectures(recs)
+        tasks, reg_path = generate_registry(cfg, db, out_path=net / "registry.jsonl")
+        # Inject stale META cluster tag and verify regeneration clears it
+        for t in tasks:
+            if t.conjecture_id == "999":
+                t.meta_cluster = "STALE-99"
+        save_registry(tasks, reg_path)
+        refreshed, _ = generate_registry(cfg, db, out_path=reg_path, keep_existing_status=True)
+        assert all(t.meta_cluster == "" for t in refreshed if t.conjecture_id == "999")
+
+        # T3 without BioProjects must return needs_input instead of packing an empty SKIP receipt
+        res = auto_run_task(cfg=cfg, db=db, task_id="conj_999__T3_dnds_phylo", contributor="alice", offline=True)
+        assert res["mode"] == "needs_input"
+        assert not (net / "receipts" / "conj_999__T3_dnds_phylo").exists()
+
+    # ready_only filters out T3 tasks whose conjecture has < 2 BioProjects
+    opp_path = tmp_path / "opp.json"
+    opp_path.write_text(
+        json.dumps({"entries": [{"id": "999", "bioproject_count": 0}, {"id": "888", "bioproject_count": 5}]}),
+        encoding="utf-8",
+    )
+    picks = pick_next_tasks(
+        load_registry(reg_path),
+        hardware="cpu",
+        task_type="T3_dnds_phylo",
+        limit=10,
+        ready_only=True,
+        opportunity_map_path=opp_path,
+    )
+    assert [t.conjecture_id for t in picks] == ["888"]

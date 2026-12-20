@@ -89,6 +89,7 @@ def build_opportunity_map(
     entries: list[dict[str, Any]] = []
     status_counts: Counter[str] = Counter()
     org_counts: Counter[str] = Counter()
+    org_status_counts: dict[str, Counter[str]] = {}
     section_unclaimed: Counter[str] = Counter()
 
     for rec in records:
@@ -99,6 +100,7 @@ def build_opportunity_map(
         status_counts[status] += 1
         if org:
             org_counts[org] += 1
+            org_status_counts.setdefault(org, Counter())[status] += 1
         if status == "UNCLAIMED":
             section_unclaimed[rec.section] += 1
 
@@ -169,7 +171,16 @@ def build_opportunity_map(
             "uncached": status_counts["UNCACHED"],
             "status_counts": dict(status_counts),
             "section_unclaimed": dict(section_unclaimed.most_common()),
-            "top_orgs": [{"org": o, "count": c} for o, c in org_counts.most_common(25)],
+            "top_orgs": [
+                {
+                    "org": o,
+                    "count": c,
+                    "confirmed": org_status_counts.get(o, Counter())["CONFIRMED"],
+                    "claimed": org_status_counts.get(o, Counter())["CLAIMED"],
+                    "refuted": org_status_counts.get(o, Counter())["REFUTED"],
+                }
+                for o, c in org_counts.most_common(25)
+            ],
         },
         "entries": entries,
     }
@@ -188,14 +199,24 @@ def write_opportunity_outputs(opp: dict[str, Any], out_dir: Path) -> tuple[Path,
         f"无人区（UNCLAIMED）：**{st['unclaimed']}** | 已认领（CLAIMED）：**{st['claimed']}** | "
         f"已证实：**{st['confirmed']}** | 已证伪：**{st['refuted']}** | 待缓存：**{st['uncached']}**",
         "",
-        "> 提示：运行 `conjecture-lab catalog sync-details` 可批量缓存全量 270 条 `page.json`，将 `待缓存` 全部转为精确认领状态与独立 BioProject 计数。",
-        "",
     ]
+    if st["uncached"] > 0:
+        lines.extend([
+            "> 提示：运行 `conjecture-lab catalog sync-details` 可批量缓存全量 270 条 `page.json`，将 `待缓存` 全部转为精确认领状态与独立 BioProject 计数。",
+            "",
+        ])
+    else:
+        lines.extend([
+            f"> 全部 **{st['total']}/{st['total']}** 条公开猜想详情已缓存完成；下方机构统计区分「已证实（CONFIRMED）」与「验证中（CLAIMED）」。",
+            "",
+        ])
 
     if st["top_orgs"]:
-        lines.extend(["## 已认领机构排行", "", "| 机构 / 实验室 | 认领数量 |", "| :--- | :---: |"])
+        lines.extend(["## 已认领机构排行", "", "| 机构 / 实验室 | 总计 | 已证实 | 验证中 |", "| :--- | :---: | :---: | :---: |"])
         for row in st["top_orgs"][:20]:
-            lines.append(f"| {row['org']} | {row['count']} |")
+            lines.append(
+                f"| {row['org']} | {row['count']} | {row.get('confirmed', 0)} | {row.get('claimed', 0)} |"
+            )
         lines.append("")
 
     unclaimed = [e for e in opp["entries"] if e["outcome_status"] == "UNCLAIMED"]

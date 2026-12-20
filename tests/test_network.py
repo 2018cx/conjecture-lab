@@ -160,3 +160,24 @@ def test_verifier_blocks_self_approved_dispute_and_bad_path(tmp_path: Path):
     vr = verify_all_receipts(net)
     assert vr["ok"] is False
     assert any("dispute_accepted" in e for e in vr["results"][0]["errors"])
+
+
+def test_skip_inconclusive_receipt_awards_zero_points(tmp_path: Path):
+    _, net = _setup_net(tmp_path)
+    pack_receipt(
+        net,
+        "conj_4__T3_dnds_phylo",
+        "skipper",
+        verdict="INCONCLUSIVE",
+        metrics={"independent_projects": 0},
+        notes="Auto-run gate G3 (SKIP): 未提供独立 BioProject 列表。",
+    )
+    vr = verify_all_receipts(net)
+    assert vr["ok"] is True
+    assert any("0 pts" in w for w in vr["results"][0]["warnings"])
+
+    ledger = rebuild_ledger(net, tmp_path, write_files=False)
+    by_h = {c["handle"]: c for c in ledger["leaderboard"]}
+    assert by_h["skipper"]["points"] == 0.0
+    events = [e for e in ledger["recent_events"] if e["contributor"] == "skipper"]
+    assert events and events[0]["award_kind"] == "skipped_unscored"

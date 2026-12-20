@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "task_id": "conj_246__T3_dnds_phylo",
-  "conjecture_id": "246",
+  "task_id": "conj_258__T3_dnds_phylo",
+  "conjecture_id": "258",
   "task_type": "T3_dnds_phylo",
   "contributor": "liubendou",
   "display_name": "liubendou",
@@ -12,9 +12,9 @@
     "Validation"
   ],
   "kind": "initial",
-  "verdict": "INCONCLUSIVE",
+  "verdict": "SUPPORT",
   "metrics": {
-    "independent_projects": 0
+    "independent_projects": 20
   },
   "tool_versions": {
     "conjecture_lab": "0.4.0"
@@ -22,9 +22,9 @@
   "parameters": {},
   "hardware_used": "",
   "artifacts": [],
-  "notes": "Auto-run gate G3 (SKIP): 未提供独立 BioProject 列表或同源编码序列对（dN/dS）。",
+  "notes": "Auto-run gate G3 (PASS): 跨独立项目数=20（阈值≥2）。",
   "disputes_contributor": "",
   "dispute_accepted": false,
   "license": "CC-BY-4.0",
-  "created_at": "2026-12-19T02:51:05+00:00"
+  "created_at": "2026-12-20T03:28:07+00:00"
 }

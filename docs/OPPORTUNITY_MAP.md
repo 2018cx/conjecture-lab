@@ -2,17 +2,17 @@
 
 - 总数：**270** | 已缓存详情：**270** | 无人区（UNCLAIMED）：**248** | 已认领（CLAIMED）：**18** | 已证实：**4** | 已证伪：**0** | 待缓存：**0**
 
-> 提示：运行 `conjecture-lab catalog sync-details` 可批量缓存全量 270 条 `page.json`，将 `待缓存` 全部转为精确认领状态与独立 BioProject 计数。
+> 全部 **270/270** 条公开猜想详情已缓存完成；下方机构统计区分「已证实（CONFIRMED）」与「验证中（CLAIMED）」。
 
 ## 已认领机构排行
 
-| 机构 / 实验室 | 认领数量 |
-| :--- | :---: |
-| Anthropic | 13 |
-| Johns Hopkins University | 3 |
-| Institute of Evolutionary Biology (IBE), Spain | 2 |
-| University of Chicago | 1 |
-| Indiana University Bloomington | 1 |
+| 机构 / 实验室 | 总计 | 已证实 | 验证中 |
+| :--- | :---: | :---: | :---: |
+| Anthropic | 13 | 4 | 9 |
+| Johns Hopkins University | 3 | 0 | 3 |
+| Institute of Evolutionary Biology (IBE), Spain | 2 | 0 | 2 |
+| University of Chicago | 1 | 0 | 1 |
+| Indiana University Bloomington | 1 | 0 | 1 |
 
 ## Top 30 无人区高性价比候选（Grant 联合申报优先池）
 

@@ -117,6 +117,38 @@ def auto_run_task(
             ),
         }
 
+    # For T2/T3/T5, refuse to pack empty SKIP receipts (no scientific signal).
+    g_metrics = gate_res.metrics or {}
+    t3_empty = (
+        task.task_type == "T3_dnds_phylo"
+        and int(g_metrics.get("independent_project_count") or 0) == 0
+        and (g_metrics.get("dnds") or {}).get("dN_dS") is None
+        and g_metrics.get("species_count") is None
+    )
+    if task.task_type in ("T2_sra_contam", "T3_dnds_phylo", "T5_via_decoy") and (
+        gate_res.status == GateStatus.SKIP or t3_empty
+    ):
+        hints_map = {
+            "T2_sra_contam": [
+                "Provide `--dna-fasta <contig.fasta>` to compute GC z-score, ambiguous fraction, and tetranucleotide consistency.",
+            ],
+            "T3_dnds_phylo": [
+                "This conjecture currently has 0 cached BioProject accessions and no CDS pairs.",
+                "Run `conjecture-lab net next --type T3_dnds_phylo --ready-only` to pick a data-ready target (PRJ >= 2), "
+                "or supply homolog CDS alignments via `conjecture-lab net pack`.",
+            ],
+            "T5_via_decoy": [
+                "Provide `--structure <query.cif> --structure-db <target_dir_or_file>` to run VIA-align retro-backbone decoy checks.",
+            ],
+        }
+        return {
+            "mode": "needs_input",
+            "task_id": task_id,
+            "report_md": str(md_path),
+            "reason": f"Gate G{gate_num} returned {gate_res.status.value}: {gate_res.summary}",
+            "hints": hints_map.get(task.task_type, []),
+        }
+
     artifacts: list[Path] = []
     if gate_num == 5:
         tsv = run_dir / "structures" / "reverse_decoy" / "redteam_summary.tsv"

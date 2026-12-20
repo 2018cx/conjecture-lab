@@ -25,7 +25,7 @@ from .. import __version__
 from ..models import utc_now
 from .registry import load_registry, save_registry
 from .schema import TASK_SPECS, Receipt
-from .verify import compare_receipts, load_all_receipts
+from .verify import compare_receipts, is_empty_skip_receipt, load_all_receipts
 
 COAUTHOR_MIN_POINTS = 50.0
 
@@ -160,6 +160,9 @@ def rebuild_ledger(
                     open_disputes.append(
                         {"task_id": t.task_id, "contributor": r.contributor, "notes": r.notes[:180], "created_at": r.created_at}
                     )
+            elif is_empty_skip_receipt(r):
+                award_kind = "skipped_unscored"
+                mult = 0.0
             elif ref is not None and r.contributor.lower() == ref.contributor.lower():
                 award_kind = "initial"
                 mult = 1.0
