@@ -9,6 +9,10 @@ on:
     paths:
       - "network/**"
       - "configs/default.yaml"
+      - "docs/observatory_snapshot.json"
+      - "docs/social-preview.*"
+      - "docs/banner.svg"
+      - "docs/logo.svg"
       - "src/conjecture_lab/viz/**"
       - "src/conjecture_lab/network/**"
   workflow_dispatch:
@@ -45,11 +49,34 @@ jobs:
             git commit -m "chore(network): rebuild attribution ledger [skip ci]"
             git push
           fi
-      - name: Sync public catalog index & build Observatory site
+      - name: Sync public catalog index & build Observatory site (with snapshot fallback)
         run: |
           .venv/bin/conjecture-lab catalog sync || true
           .venv/bin/conjecture-lab observatory build --out-dir _site
+          for asset in docs/banner.svg docs/logo.svg docs/social-preview.svg docs/social-preview.png; do
+            if [ -f "$asset" ]; then
+              cp "$asset" _site/
+            fi
+          done
           touch _site/.nojekyll
+      - name: Smoke-check Observatory HTML & inline JS syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("_site/index.html").read_text(encoding="utf-8")
+          assert "__OBSERVATORY_DATA__" not in html, "Unreplaced payload placeholder"
+          assert "CONJECTURE LAB" in html, "Missing brand marker"
+          assert 'property="og:title"' in html, "Missing OpenGraph title"
+          m = re.search(r"<script>\n(.*)\n</script>", html, re.S)
+          assert m, "Missing inline script"
+          Path("/tmp/obs_pages_check.js").write_text(m.group(1), encoding="utf-8")
+          print(f"Observatory HTML OK ({len(html):,} bytes)")
+          PY
+          if command -v node >/dev/null 2>&1; then
+            node --check /tmp/obs_pages_check.js
+          fi
+          rm -f /tmp/obs_pages_check.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

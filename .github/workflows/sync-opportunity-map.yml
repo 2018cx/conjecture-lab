@@ -30,7 +30,7 @@ jobs:
         run: |
           uv venv --python 3.12 .venv
           uv pip install --python .venv/bin/python -e .
-      - name: Sync all 270 conjecture details & compute opportunity map
+      - name: Sync all 270 conjecture details, opportunity map, resonance & Pages snapshot
         run: |
           .venv/bin/conjecture-lab catalog sync
           .venv/bin/conjecture-lab catalog sync-details --concurrency "${{ github.event.inputs.concurrency || '6' }}"
@@ -40,13 +40,22 @@ jobs:
           mkdir -p docs
           cp data/runs/opportunity/OPPORTUNITY_MAP.md docs/OPPORTUNITY_MAP.md
           cp data/runs/resonance/RESONANCE.md docs/RESONANCE.md
-      - name: Commit updated docs & registry if changed
+          .venv/bin/python - <<'PY'
+          from conjecture_lab.config import load_config
+          from conjecture_lab.db import LabDB
+          from conjecture_lab.viz.observatory import export_observatory_snapshot
+          cfg = load_config()
+          with LabDB(cfg.paths.db) as db:
+              p = export_observatory_snapshot(cfg, db)
+              print(f"Exported snapshot -> {p} ({p.stat().st_size:,} bytes)")
+          PY
+      - name: Commit updated docs, snapshot & registry if changed
         run: |
-          git add docs/OPPORTUNITY_MAP.md docs/RESONANCE.md network/registry.jsonl network/ledger.json CONTRIBUTORS.md CITATION.cff
+          git add docs/OPPORTUNITY_MAP.md docs/RESONANCE.md docs/observatory_snapshot.json network/registry.jsonl network/ledger.json CONTRIBUTORS.md CITATION.cff
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore(data): refresh 270-conjecture opportunity map & blind-spot resonance [skip ci]"
+            git commit -m "chore(data): refresh 270-conjecture opportunity map, snapshot & resonance [skip ci]"
             git push
           else
             echo "No changes detected."

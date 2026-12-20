@@ -27,3 +27,20 @@ jobs:
         run: |
           .venv/bin/conjecture-lab doctor
           .venv/bin/conjecture-lab net verify --all
+      - name: Smoke test Observatory V2 build & inline JS syntax
+        run: |
+          .venv/bin/conjecture-lab observatory build --out-dir /tmp/obs_ci
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("/tmp/obs_ci/index.html").read_text(encoding="utf-8")
+          assert "__OBSERVATORY_DATA__" not in html
+          assert "CONJECTURE LAB" in html
+          m = re.search(r"<script>\n(.*)\n</script>", html, re.S)
+          assert m, "Missing inline script"
+          Path("/tmp/obs_ci.js").write_text(m.group(1), encoding="utf-8")
+          PY
+          if command -v node >/dev/null 2>&1; then
+            node --check /tmp/obs_ci.js
+          fi
+          rm -rf /tmp/obs_ci /tmp/obs_ci.js
