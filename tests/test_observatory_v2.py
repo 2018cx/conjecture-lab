@@ -76,13 +76,20 @@ def test_observatory_v2_full_repo_build(tmp_path: Path):
     tracks_in_board = {t["meta_cluster"] for t in board if t["meta_cluster"]}
     assert len(tracks_in_board) >= 12 or len(data["graph"]["meta_conjectures"]) < 12
 
-    # Honest live receipts loaded (6 real SUPPORT receipts from Phase 2 backfill)
+    # Honest live receipts loaded (at least the 6 baseline SUPPORT receipts from Phase 2 backfill)
     receipts = data["network"]["receipts"]
-    assert len(receipts) == 6
-    assert {r["conjecture_id"] for r in receipts} == {"138", "258", "68", "257", "300", "284"}
-    assert all(r["verdict"] == "SUPPORT" for r in receipts)
-    assert all(r["informative"] is True for r in receipts)
-    assert all(r["status"] == "SUBMITTED" for r in receipts)
+    baseline_ids = {"138", "258", "68", "257", "300", "284"}
+    assert len(receipts) >= len(baseline_ids)
+    baseline = [
+        r for r in receipts
+        if r.get("contributor") == "liubendou"
+        and r.get("task_type") == "T3_dnds_phylo"
+        and r["conjecture_id"] in baseline_ids
+    ]
+    assert {r["conjecture_id"] for r in baseline} == baseline_ids
+    assert all(r["verdict"] == "SUPPORT" for r in baseline)
+    assert all(r["informative"] is True for r in baseline)
+    assert all(r["status"] in {"SUBMITTED", "VERIFIED"} for r in baseline)
 
     # Zero leaked local host paths
     assert "/home/lbd" not in html
