@@ -1,6 +1,6 @@
 # Claude Conjectures 机会地图（已认领机构 vs 无人区黄金靶子）
 
-- 总数：**270** | 已缓存详情：**270** | 无人区（UNCLAIMED）：**248** | 已认领（CLAIMED）：**18** | 已证实：**4** | 已证伪：**0** | 待缓存：**0**
+- 总数：**270** | 已缓存详情：**270** | 无人区（UNCLAIMED）：**237** | 已认领（CLAIMED）：**29** | 已证实：**4** | 已证伪：**0** | 待缓存：**0**
 
 > 全部 **270/270** 条公开猜想详情已缓存完成；下方机构统计区分「已证实（CONFIRMED）」与「验证中（CLAIMED）」。
 
@@ -41,10 +41,10 @@
 | **89.1** | #90 | `genetic-codes` | 14 | 33/0 | 14% | ★ | [Some gut phages may use codon choice to space chemical marks along one DNA strand](https://conjectures.claude.com/genome-gazing/90) |
 | **89.1** | #255 | `genetic-codes` | 9 | 22/0 | 14% | ★ | [Several branches of gut Gubaphages may carry a dense cytosine modification that largely spares GCA](https://conjectures.claude.com/genome-gazing/255) |
 | **86.2** | #207 | `animals-and-humans` | 4 | 65/12 | 28% | ★ | [An extra V-D-J locus in some sharks may encode a fifth T-cell receptor-like chain](https://conjectures.claude.com/genome-gazing/207) |
-| **85.6** | #304 | `splicing` | 4 | 3/98 | 24% | ★ | [RNA edits made by ADAR may be inherited as DNA changes in some human retrocopies](https://conjectures.claude.com/genome-gazing/304) |
 | **85.6** | #73 | `genome-rearrangement` | 4 | 26/5 | 24% | ★ | [Several tarsonemid mites may restore reading frames by excising short transposon-like elements from somatic DNA](https://conjectures.claude.com/genome-gazing/73) |
 | **82.1** | #204 | `mobile-dna` | 32 | 29/6 | 34% | - | [Fruit flies may transcribe DNA from their resident *Wolbachia* bacteria and splice the resulting RNA](https://conjectures.claude.com/genome-gazing/204) |
 | **82.1** | #277 | `mobile-dna` | 18 | 20/0 | 34% | - | [Small DNA viruses in soil and peat may divide their genomes into hundreds of circular segments](https://conjectures.claude.com/genome-gazing/277) |
 | **82.1** | #110 | `mobile-dna` | 16 | 25/43 | 34% | - | [Some gut Clostridia may acquire genes from other bacteria by reverse transcribing whole mRNAs](https://conjectures.claude.com/genome-gazing/110) |
 | **82.1** | #286 | `mobile-dna` | 12 | 20/11 | 34% | - | [Horizontal transfer may have repeatedly moved multi-kilobase DNA segments between families of corals and anemones](https://conjectures.claude.com/genome-gazing/286) |
 | **82.1** | #158 | `mobile-dna` | 9 | 18/4 | 34% | - | [The mitochondria of some truffles and morels may have acquired capsid genes from tailed bacteriophages](https://conjectures.claude.com/genome-gazing/158) |
+| **82.1** | #307 | `mobile-dna` | 9 | 12/0 | 34% | - | [Rep fused to a family A DNA polymerase may initiate rolling-circle replication of mobile elements](https://conjectures.claude.com/genome-gazing/307) |
