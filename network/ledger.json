@@ -1,23 +1,23 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T13:48:11+00:00",
+  "updated_at": "2026-12-25T05:02:22+00:00",
   "repo": "LBD-Literature-Based-Discovery/conjecture-lab",
   "consortium": "The LBD Conjecture-Lab Consortium",
   "stats": {
     "total_tasks": 1620,
-    "open": 1614,
-    "submitted": 6,
+    "open": 1605,
+    "submitted": 15,
     "verified": 0,
     "disputed": 0,
-    "total_receipts": 6,
-    "total_contributors": 1,
-    "coauthors_count": 1,
+    "total_receipts": 15,
+    "total_contributors": 3,
+    "coauthors_count": 2,
     "completion_pct": 0.0,
     "by_type": {
       "T1_lit_audit": {
         "total": 270,
         "verified": 0,
-        "submitted": 0,
+        "submitted": 1,
         "disputed": 0
       },
       "T2_sra_contam": {
@@ -29,7 +29,7 @@
       "T3_dnds_phylo": {
         "total": 270,
         "verified": 0,
-        "submitted": 6,
+        "submitted": 14,
         "disputed": 0
       },
       "T4_boltz2_fold": {
@@ -55,7 +55,7 @@
       "META-01": {
         "total": 30,
         "verified": 0,
-        "submitted": 0,
+        "submitted": 2,
         "disputed": 0,
         "completion_pct": 0.0
       },
@@ -69,14 +69,14 @@
       "META-03": {
         "total": 30,
         "verified": 0,
-        "submitted": 1,
+        "submitted": 2,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-04": {
         "total": 30,
         "verified": 0,
-        "submitted": 1,
+        "submitted": 2,
         "disputed": 0,
         "completion_pct": 0.0
       },
@@ -118,14 +118,14 @@
       "META-10": {
         "total": 30,
         "verified": 0,
-        "submitted": 0,
+        "submitted": 3,
         "disputed": 0,
         "completion_pct": 0.0
       },
       "META-11": {
         "total": 18,
         "verified": 0,
-        "submitted": 1,
+        "submitted": 2,
         "disputed": 0,
         "completion_pct": 0.0
       },
@@ -164,10 +164,130 @@
         "mobile-dna"
       ],
       "conjecture_count": 6
+    },
+    {
+      "handle": "orbitnorth",
+      "display_name": "orbitnorth",
+      "orcid": "",
+      "affiliation": "",
+      "points": 120.0,
+      "tier": "Tier 2 · Co-Author",
+      "tier_rank": 2,
+      "tasks_total": 8,
+      "initial_count": 8,
+      "replication_count": 0,
+      "dispute_won_count": 0,
+      "full_conjectures_completed": 0,
+      "credit_roles": [
+        "Formal analysis",
+        "Validation"
+      ],
+      "sections": [
+        "animals-and-humans",
+        "cellular-complexity",
+        "gene-editors",
+        "genome-rearrangement",
+        "splicing"
+      ],
+      "conjecture_count": 8
+    },
+    {
+      "handle": "Alberto7131",
+      "display_name": "Alberto7131",
+      "orcid": "",
+      "affiliation": "",
+      "points": 5.0,
+      "tier": "Tier 1 · Contributor",
+      "tier_rank": 1,
+      "tasks_total": 1,
+      "initial_count": 1,
+      "replication_count": 0,
+      "dispute_won_count": 0,
+      "full_conjectures_completed": 0,
+      "credit_roles": [
+        "Data curation",
+        "Investigation"
+      ],
+      "sections": [
+        "genome-rearrangement"
+      ],
+      "conjecture_count": 1
     }
   ],
   "open_disputes": [],
   "recent_events": [
+    {
+      "created_at": "2026-12-23T01:34:42+00:00",
+      "task_id": "conj_122__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:34:13+00:00",
+      "task_id": "conj_78__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:33:44+00:00",
+      "task_id": "conj_98__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:31:51+00:00",
+      "task_id": "conj_52__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:31:24+00:00",
+      "task_id": "conj_2__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:30:54+00:00",
+      "task_id": "conj_252__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:30:21+00:00",
+      "task_id": "conj_219__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-23T01:25:34+00:00",
+      "task_id": "conj_14__T3_dnds_phylo",
+      "contributor": "orbitnorth",
+      "award_kind": "initial",
+      "verdict": "SUPPORT",
+      "points": 15.0
+    },
+    {
+      "created_at": "2026-12-21T17:41:46+00:00",
+      "task_id": "conj_8__T1_lit_audit",
+      "contributor": "Alberto7131",
+      "award_kind": "initial",
+      "verdict": "REFUTE",
+      "points": 5.0
+    },
     {
       "created_at": "2026-12-20T03:28:09+00:00",
       "task_id": "conj_300__T3_dnds_phylo",
